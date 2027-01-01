@@ -16,9 +16,9 @@ const VALID_DRAWING_PREFIX = 'data:image/png;base64,';
 
 function createEmptyGuestbooks() {
   return {
-    toilet: { config: { title: '', subtitle: '', theme: 'toilet', port: 60001, enabled: true, tile_era: 'all' }, entries: [], count: 0 },
-    wedding: { config: { title: '', subtitle: '', theme: 'wedding', port: 60002, enabled: false }, entries: [], count: 0 },
-    party: { config: { title: '', subtitle: '', theme: 'party', port: 60003, enabled: false }, entries: [], count: 0 },
+    toilet: { config: { title: '', subtitle: '', theme: 'toilet', port: 60001, enabled: true, tile_era: 'all', mood_groups: ['Vor dem Kacken', 'Nach dem Kacken'] }, entries: [], count: 0 },
+    wedding: { config: { title: '', subtitle: '', theme: 'wedding', port: 60002, enabled: false, mood_groups: [] }, entries: [], count: 0 },
+    party: { config: { title: '', subtitle: '', theme: 'party', port: 60003, enabled: false, mood_groups: [] }, entries: [], count: 0 },
   };
 }
 
@@ -116,6 +116,7 @@ class GuestbookAdminPanel extends HTMLElement {
           port: Number(cfg.port) || DEFAULT_PORTS[theme],
           enabled: Boolean(cfg.enabled),
           moods: Array.isArray(cfg.moods) ? cfg.moods : [],
+          mood_groups: Array.isArray(cfg.mood_groups) ? cfg.mood_groups : [],
           extra_fields: Array.isArray(cfg.extra_fields) ? cfg.extra_fields : [],
           ...(theme === 'toilet' ? { tile_era: cfg.tile_era || 'all' } : {}),
         },
@@ -227,11 +228,11 @@ class GuestbookAdminPanel extends HTMLElement {
         this._updateStatus();
         return;
       }
-      const type = f.type === 'select' ? 'select' : 'text';
+      const type = f.type === 'select' ? 'select' : (f.type === 'rating' ? 'rating' : 'text');
       const key = String(f.key ?? '').trim() || label;
       const options = type === 'select'
         ? String(f.optionsText ?? '').split('\n').map((s) => s.trim()).filter(Boolean)
-        : [];
+        : (type === 'rating' ? ['1', '2', '3', '4', '5'] : []);
       if (type === 'select' && options.length === 0) {
         this._error = `Dropdown-Feld "${label}" benötigt mindestens eine Option.`;
         this._statusMessage = '';
@@ -244,7 +245,7 @@ class GuestbookAdminPanel extends HTMLElement {
         type,
         placeholder: type === 'text' ? String(f.placeholder ?? '').trim() : '',
         options,
-        maxLength: Number(f.maxLength) > 0 ? Number(f.maxLength) : 80,
+        maxLength: Number(f.maxLength) > 0 ? Number(f.maxLength) : (type === 'rating' ? 10 : 80),
       });
     }
 
@@ -254,12 +255,15 @@ class GuestbookAdminPanel extends HTMLElement {
     this._updateStatus();
 
     try {
+      const g1 = (root.getElementById('mood-group-1')?.value ?? '').trim();
+      const g2 = (root.getElementById('mood-group-2')?.value ?? '').trim();
       const payload = {
         theme,
         port,
         title,
         subtitle,
         moods,
+        mood_groups: [g1, g2].filter(Boolean),
         extra_fields: extraFields,
       };
       if (theme === 'toilet') {
@@ -469,6 +473,11 @@ class GuestbookAdminPanel extends HTMLElement {
       tileEraEl.value = gb.config.tile_era || 'all';
     }
 
+    const moodGroup1El = root.getElementById('mood-group-1');
+    const moodGroup2El = root.getElementById('mood-group-2');
+    if (moodGroup1El) moodGroup1El.value = Array.isArray(gb.config.mood_groups) ? (gb.config.mood_groups[0] || '') : '';
+    if (moodGroup2El) moodGroup2El.value = Array.isArray(gb.config.mood_groups) ? (gb.config.mood_groups[1] || '') : '';
+
     this._draftMoods = (Array.isArray(gb.config.moods) ? gb.config.moods : []).map((m) => ({
       emoji: m?.emoji ?? '',
       label: m?.label ?? '',
@@ -476,7 +485,7 @@ class GuestbookAdminPanel extends HTMLElement {
     this._draftExtraFields = (Array.isArray(gb.config.extra_fields) ? gb.config.extra_fields : []).map((f) => ({
       key: f?.key ?? '',
       label: f?.label ?? '',
-      type: f?.type === 'select' ? 'select' : 'text',
+      type: f?.type === 'select' ? 'select' : (f?.type === 'rating' ? 'rating' : 'text'),
       placeholder: f?.placeholder ?? '',
       optionsText: Array.isArray(f?.options) ? f.options.join('\n') : '',
       maxLength: Number(f?.maxLength) > 0 ? Number(f.maxLength) : 80,
@@ -561,9 +570,13 @@ class GuestbookAdminPanel extends HTMLElement {
       const optSelect = document.createElement('option');
       optSelect.value = 'select';
       optSelect.textContent = 'Dropdown';
+      const optRating = document.createElement('option');
+      optRating.value = 'rating';
+      optRating.textContent = 'Bewertung (1–5)';
       typeSelect.appendChild(optText);
       typeSelect.appendChild(optSelect);
-      typeSelect.value = field.type === 'select' ? 'select' : 'text';
+      typeSelect.appendChild(optRating);
+      typeSelect.value = field.type === 'select' ? 'select' : (field.type === 'rating' ? 'rating' : 'text');
       typeSelect.addEventListener('change', (e) => {
         this._draftExtraFields[index].type = e.target.value;
         this._renderExtraFieldsEditor();
@@ -593,7 +606,7 @@ class GuestbookAdminPanel extends HTMLElement {
           this._draftExtraFields[index].optionsText = e.target.value;
         });
         block.appendChild(optionsArea);
-      } else {
+      } else if (field.type !== 'rating') {
         const placeholderInput = document.createElement('input');
         placeholderInput.type = 'text';
         placeholderInput.placeholder = 'Platzhaltertext (optional)';
@@ -1021,6 +1034,12 @@ class GuestbookAdminPanel extends HTMLElement {
           align-items: center;
         }
 
+        .mood-groups-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          gap: 10px;
+        }
+
         .emoji-input {
           text-align: center;
           font-size: 1.1rem;
@@ -1367,6 +1386,16 @@ class GuestbookAdminPanel extends HTMLElement {
                 <h3>Stimmungen</h3>
                 <button id="add-mood-btn" type="button" class="btn">+ Stimmung hinzufügen</button>
               </div>
+              <div class="mood-groups-grid">
+                <div class="field">
+                  <label for="mood-group-1">Stimmungs-Gruppe 1 (optional)</label>
+                  <input id="mood-group-1" name="mood_group_1" type="text" maxlength="40" placeholder="z. B. Vor dem Kacken" />
+                </div>
+                <div class="field">
+                  <label for="mood-group-2">Stimmungs-Gruppe 2 (optional)</label>
+                  <input id="mood-group-2" name="mood_group_2" type="text" maxlength="40" placeholder="z. B. Nach dem Kacken" />
+                </div>
+              </div>
               <div id="moods-editor-list" class="editor-list"></div>
             </div>
             <div class="sub-section">
@@ -1419,7 +1448,7 @@ class GuestbookAdminPanel extends HTMLElement {
       this._renderMoodsEditor();
     });
     root.getElementById('add-field-btn').addEventListener('click', () => {
-      if (this._draftExtraFields.length >= 12) return;
+      if (this._draftExtraFields.length >= 16) return;
       this._draftExtraFields.push({ key: '', label: '', type: 'text', placeholder: '', optionsText: '', maxLength: 80 });
       this._renderExtraFieldsEditor();
     });

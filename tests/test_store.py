@@ -217,6 +217,68 @@ class TestGuestbookStore(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(reloaded_cfg["moods"], [custom_moods[0]])
         self.assertEqual(reloaded_cfg["extra_fields"], [])
 
+    async def test_mood_groups_and_combined_mood_persistence(self) -> None:
+        self.assertEqual(const.MAX_MOOD_LEN, 64)
+        cfg = await self.store.async_get_config()
+        self.assertEqual(cfg["mood_groups"], ["Vor dem Kacken", "Nach dem Kacken"])
+
+        combined_entry = await self.store.async_add_entry(
+            {"author": "Tester", "message": "Erledigt", "mood": "🙂 → 😄"}
+        )
+        self.assertEqual(combined_entry["mood"], "🙂 → 😄")
+
+        updated = await self.store.async_update_config(
+            mood_groups=["Vorher", "Nachher"]
+        )
+        self.assertEqual(updated["mood_groups"], ["Vorher", "Nachher"])
+
+        cleared = await self.store.async_update_config(mood_groups=[])
+        self.assertEqual(cleared["mood_groups"], [])
+
+        for bad_groups in ("not-a-list", ["A", "B", "C"], ["X" * 41], [123]):
+            with self.assertRaises(ValueError):
+                await self.store.async_update_config(mood_groups=bad_groups)
+
+        await self.store.async_update_config(mood_groups=["Start", "Ende"])
+        reloaded = GuestbookStore(file_path=self.store_path, theme="toilet")
+        await reloaded.async_load()
+        self.assertEqual(
+            (await reloaded.async_get_config())["mood_groups"],
+            ["Start", "Ende"],
+        )
+
+    async def test_rating_extra_fields_and_toilet_defaults(self) -> None:
+        self.assertEqual(const.MAX_EXTRA_ITEMS, 16)
+        default_fields = (await self.store.async_get_config())["extra_fields"]
+        keys = [f["key"] for f in default_fields]
+        self.assertNotIn("Bewertung", keys)
+        rating_keys = [f["key"] for f in default_fields if f["type"] == "rating"]
+        self.assertEqual(
+            rating_keys,
+            [
+                "Hygiene",
+                "Wasserkomfort",
+                "Sauberkeit",
+                "Toilettenpapier",
+                "Gerüche",
+                "Beleuchtung",
+            ],
+        )
+
+        custom_rating = [
+            {
+                "key": "Wohlfuehlfaktor",
+                "label": "Wohlfühlfaktor",
+                "type": "rating",
+            }
+        ]
+        updated = await self.store.async_update_config(extra_fields=custom_rating)
+        self.assertEqual(updated["extra_fields"][0]["type"], "rating")
+        self.assertEqual(
+            updated["extra_fields"][0]["options"],
+            ["1", "2", "3", "4", "5"],
+        )
+
     async def test_validation_limits_and_sanitization(self) -> None:
         with self.assertRaises(ValueError):
             await self.store.async_add_entry({"author": "   ", "message": "hi"})

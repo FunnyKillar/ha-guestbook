@@ -394,6 +394,67 @@ textarea:focus {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+/* 1-5 checkbox-style rating matrix */
+.rating-matrix {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.75rem 0.85rem;
+  background: var(--surface-alt);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+}
+
+.rating-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px dashed var(--border);
+}
+
+.rating-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.rating-label {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.rating-boxes {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.rating-box {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 7px;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.rating-box:hover {
+  border-color: var(--accent);
+}
+
+.rating-box[aria-checked="true"] {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
 /* Mood selector */
 .mood-group {
   display: flex;
@@ -435,6 +496,95 @@ textarea:focus {
   color: var(--accent-contrast);
   font-weight: 700;
   box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* 2-column mood groups (e.g. Vor dem Kacken / Nach dem Kacken) */
+.mood-fieldset {
+  width: 100%;
+  margin: 0;
+  padding: 0.75rem 0.85rem 0.9rem;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-alt);
+}
+
+.mood-legend {
+  padding: 0 0.45rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.mood-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.mood-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.mood-col-title {
+  width: 100%;
+  padding-bottom: 0.25rem;
+  border-bottom: 1.5px solid var(--border);
+  text-align: center;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.mood-col-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+}
+
+.mood-face-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 60px;
+  min-height: 54px;
+  padding: 0.35rem 0.55rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease, transform 0.1s ease;
+}
+
+.mood-face-btn:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.mood-face-emoji {
+  font-size: 1.45rem;
+  line-height: 1.1;
+}
+
+.mood-face-check {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mood-face-btn[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.mood-face-btn[aria-checked="true"] .mood-face-check {
+  color: var(--accent);
 }
 
 /* Drawing pad */

@@ -17,6 +17,7 @@ from .const import (
     CONF_ENABLED,
     CONF_EXTRA_FIELDS,
     CONF_MOODS,
+    CONF_MOOD_GROUPS,
     CONF_PORT,
     CONF_SUBTITLE,
     CONF_THEME,
@@ -158,6 +159,7 @@ class GuestbookAdminConfigView(HomeAssistantView):
                 subtitle=payload.get(CONF_SUBTITLE),
                 tile_era=payload.get(CONF_TILE_ERA),
                 moods=payload.get(CONF_MOODS),
+                mood_groups=payload.get(CONF_MOOD_GROUPS),
                 extra_fields=payload.get(CONF_EXTRA_FIELDS),
             )
         except ValueError as err:

@@ -17,6 +17,7 @@ from .const import (
     CONF_ENABLED,
     CONF_EXTRA_FIELDS,
     CONF_MOODS,
+    CONF_MOOD_GROUPS,
     CONF_PORT,
     CONF_SUBTITLE,
     CONF_THEME,
@@ -24,6 +25,7 @@ from .const import (
     CONF_TITLE,
     DEFAULT_EXTRA_FIELDS,
     DEFAULT_MOODS,
+    DEFAULT_MOOD_GROUPS,
     DEFAULT_PORTS,
     DEFAULT_SUBTITLE,
     DEFAULT_THEME,
@@ -98,6 +100,16 @@ def _validate_moods(value: Any) -> list[dict[str, str]]:
     return cleaned
 
 
+def _validate_mood_groups(value: Any) -> list[str]:
+    """Validate 0..2 mood group headings (max 40 chars each)."""
+    if not isinstance(value, list) or len(value) > 2:
+        raise ValueError("mood_groups must be a list of 0 to 2 strings")
+    return [
+        _sanitize_text(item, "mood_groups[]", 40, required=True)
+        for item in value
+    ]
+
+
 def _validate_extra_fields(value: Any) -> list[dict[str, Any]]:
     """Validate a list of 0..12 configurable form fields."""
     if not isinstance(value, list) or len(value) > MAX_EXTRA_ITEMS:
@@ -111,8 +123,8 @@ def _validate_extra_fields(value: Any) -> list[dict[str, Any]]:
         raw_label = item.get("label") or key
         label = _sanitize_text(raw_label, "extra_field.label", 160, required=True)
         ftype = item.get("type", "text")
-        if ftype not in ("text", "select"):
-            raise ValueError("extra_field.type must be 'text' or 'select'")
+        if ftype not in ("text", "select", "rating"):
+            raise ValueError("extra_field.type must be 'text', 'select', or 'rating'")
         placeholder = _sanitize_text(item.get("placeholder", ""), "extra_field.placeholder", 200)
         raw_opts = item.get("options") or []
         if not isinstance(raw_opts, list):
@@ -123,6 +135,8 @@ def _validate_extra_fields(value: Any) -> list[dict[str, Any]]:
         ]
         if ftype == "select" and not options:
             raise ValueError("select extra_field requires at least one option")
+        if ftype == "rating" and not options:
+            options = ["1", "2", "3", "4", "5"]
         raw_max = item.get("maxLength", 200)
         if isinstance(raw_max, bool) or not isinstance(raw_max, int) or raw_max < 1:
             max_len = 200
@@ -134,7 +148,7 @@ def _validate_extra_fields(value: Any) -> list[dict[str, Any]]:
                 "label": label,
                 "type": ftype,
                 "placeholder": placeholder,
-                "options": options if ftype == "select" else [],
+                "options": options if ftype in ("select", "rating") else [],
                 "maxLength": max_len,
             }
         )
@@ -409,6 +423,11 @@ class GuestbookStore:
             CONF_MOODS: _validate_moods(
                 defaults.get(CONF_MOODS, deepcopy(DEFAULT_MOODS[self.theme]))
             ),
+            CONF_MOOD_GROUPS: _validate_mood_groups(
+                defaults.get(
+                    CONF_MOOD_GROUPS, deepcopy(DEFAULT_MOOD_GROUPS[self.theme])
+                )
+            ),
             CONF_EXTRA_FIELDS: _validate_extra_fields(
                 defaults.get(
                     CONF_EXTRA_FIELDS, deepcopy(DEFAULT_EXTRA_FIELDS[self.theme])
@@ -446,6 +465,11 @@ class GuestbookStore:
         if CONF_MOODS in raw_cfg:
             try:
                 cfg[CONF_MOODS] = _validate_moods(raw_cfg[CONF_MOODS])
+            except ValueError:
+                pass
+        if CONF_MOOD_GROUPS in raw_cfg:
+            try:
+                cfg[CONF_MOOD_GROUPS] = _validate_mood_groups(raw_cfg[CONF_MOOD_GROUPS])
             except ValueError:
                 pass
         if CONF_EXTRA_FIELDS in raw_cfg:
@@ -520,6 +544,7 @@ class GuestbookStore:
         subtitle: Any = None,
         tile_era: Any = None,
         moods: Any = None,
+        mood_groups: Any = None,
         extra_fields: Any = None,
     ) -> dict[str, Any]:
         """Validate and update configuration fields, then persist to SQLite."""
@@ -544,6 +569,8 @@ class GuestbookStore:
                 cfg[CONF_TILE_ERA] = _validate_tile_era(tile_era)
             if moods is not None:
                 cfg[CONF_MOODS] = _validate_moods(moods)
+            if mood_groups is not None:
+                cfg[CONF_MOOD_GROUPS] = _validate_mood_groups(mood_groups)
             if extra_fields is not None:
                 cfg[CONF_EXTRA_FIELDS] = _validate_extra_fields(extra_fields)
             cfg[CONF_THEME] = self.theme

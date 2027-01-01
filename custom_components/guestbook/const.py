@@ -34,21 +34,27 @@ CONF_THEME = "theme"
 CONF_ENABLED = "enabled"
 CONF_TILE_ERA = "tile_era"
 CONF_MOODS = "moods"
+CONF_MOOD_GROUPS = "mood_groups"
 CONF_EXTRA_FIELDS = "extra_fields"
 
 TILE_ERAS = ("all", "plain", "1980s", "1990s", "2000s", "2010s", "2020s")
 DEFAULT_TILE_ERA = "all"
 
+DEFAULT_MOOD_GROUPS: dict[str, list[str]] = {
+    "toilet": ["Vor dem Kacken", "Nach dem Kacken"],
+    "wedding": [],
+    "party": [],
+}
+
 DEFAULT_MOODS: dict[str, list[dict[str, str]]] = {
     "toilet": [
-        {"emoji": "😌", "label": "Entspannt"},
-        {"emoji": "🧻", "label": "Gerettet"},
-        {"emoji": "📖", "label": "Lesestunde"},
-        {"emoji": "💨", "label": "Fix"},
-        {"emoji": "👑", "label": "Thron-König"},
-        {"emoji": "🤯", "label": "Befreit"},
-        {"emoji": "🕵️", "label": "Undercover"},
-        {"emoji": "😅", "label": "Knapp!"},
+        {"emoji": "🙂", "label": "Gut"},
+        {"emoji": "😄", "label": "Super"},
+        {"emoji": "😐", "label": "Neutral"},
+        {"emoji": "😊", "label": "Zufrieden"},
+        {"emoji": "☹️", "label": "Unwohl"},
+        {"emoji": "😠", "label": "Genervt"},
+        {"emoji": "😕", "label": "Skeptisch"},
     ],
     "wedding": [
         {"emoji": "🥂", "label": "Anstoßen"},
@@ -84,18 +90,52 @@ DEFAULT_EXTRA_FIELDS: dict[str, list[dict[str, Any]]] = {
             "maxLength": 120,
         },
         {
-            "key": "Bewertung",
-            "label": "Bewertung (Klopapierrollen)",
-            "type": "select",
+            "key": "Hygiene",
+            "label": "⛑️ Hygiene",
+            "type": "rating",
             "placeholder": "",
-            "options": [
-                "🧻🧻🧻🧻🧻 (5/5 Luxus)",
-                "🧻🧻🧻🧻 (4/5 Solide)",
-                "🧻🧻🧻 (3/5 Okay)",
-                "🧻🧻 (2/5 Luft nach oben)",
-                "🧻 (1/5 Notfall)",
-            ],
-            "maxLength": 120,
+            "options": ["1", "2", "3", "4", "5"],
+            "maxLength": 10,
+        },
+        {
+            "key": "Wasserkomfort",
+            "label": "😌 Wasserkomfort",
+            "type": "rating",
+            "placeholder": "",
+            "options": ["1", "2", "3", "4", "5"],
+            "maxLength": 10,
+        },
+        {
+            "key": "Sauberkeit",
+            "label": "🛡️ Sauberkeit",
+            "type": "rating",
+            "placeholder": "",
+            "options": ["1", "2", "3", "4", "5"],
+            "maxLength": 10,
+        },
+        {
+            "key": "Toilettenpapier",
+            "label": "🧻 Toilettenpapier",
+            "type": "rating",
+            "placeholder": "",
+            "options": ["1", "2", "3", "4", "5"],
+            "maxLength": 10,
+        },
+        {
+            "key": "Gerüche",
+            "label": "💨 Gerüche",
+            "type": "rating",
+            "placeholder": "",
+            "options": ["1", "2", "3", "4", "5"],
+            "maxLength": 10,
+        },
+        {
+            "key": "Beleuchtung",
+            "label": "⚡ Beleuchtung",
+            "type": "rating",
+            "placeholder": "",
+            "options": ["1", "2", "3", "4", "5"],
+            "maxLength": 10,
         },
         {
             "key": "Song",
@@ -187,10 +227,10 @@ MAX_TITLE_LEN = 100
 MAX_SUBTITLE_LEN = 200
 MAX_AUTHOR_LEN = 60
 MAX_MESSAGE_LEN = 1000
-MAX_MOOD_LEN = 16
+MAX_MOOD_LEN = 64
 MAX_DRAWING_BYTES = 200 * 1024
 DRAWING_PREFIX = "data:image/png;base64,"
-MAX_EXTRA_ITEMS = 12
+MAX_EXTRA_ITEMS = 16
 MAX_EXTRA_KEY_LEN = 40
 MAX_EXTRA_VAL_LEN = 250
 

@@ -213,19 +213,10 @@
     if (isNaN(date.getTime())) {
       return '';
     }
-    var diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
-    if (diffSec < 45) {
-      return 'gerade eben';
-    }
-    if (diffSec < 3600) {
-      return 'vor ' + Math.floor(diffSec / 60) + ' Min.';
-    }
-    if (diffSec < 86400) {
-      return 'vor ' + Math.floor(diffSec / 3600) + ' Std.';
-    }
     return date.toLocaleString('de-DE', {
       day: '2-digit',
       month: '2-digit',
+      year: 'numeric',
       hour: '2-digit',
       minute: '2-digit'
     });

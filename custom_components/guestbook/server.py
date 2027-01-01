@@ -12,12 +12,14 @@ from aiohttp import web
 from .const import (
     CONF_EXTRA_FIELDS,
     CONF_MOODS,
+    CONF_MOOD_GROUPS,
     CONF_SUBTITLE,
     CONF_THEME,
     CONF_TILE_ERA,
     CONF_TITLE,
     DEFAULT_EXTRA_FIELDS,
     DEFAULT_MOODS,
+    DEFAULT_MOOD_GROUPS,
     DEFAULT_PORT,
     DEFAULT_TILE_ERA,
 )
@@ -54,6 +56,9 @@ def create_app(
                 CONF_THEME: theme,
                 CONF_TILE_ERA: config.get(CONF_TILE_ERA, DEFAULT_TILE_ERA),
                 CONF_MOODS: config.get(CONF_MOODS, DEFAULT_MOODS[theme]),
+                CONF_MOOD_GROUPS: config.get(
+                    CONF_MOOD_GROUPS, DEFAULT_MOOD_GROUPS[theme]
+                ),
                 CONF_EXTRA_FIELDS: config.get(
                     CONF_EXTRA_FIELDS, DEFAULT_EXTRA_FIELDS[theme]
                 ),

@@ -11,15 +11,15 @@
       authorPlaceholder: 'z.B. Der Thron-Besetzer / Anonymus',
       messagePlaceholder: 'Wie war die Sitzung? Lektüre, Luftqualität, philosophische Gedanken...',
       submitLabel: 'Abziehen & Verewigen 🚽',
+      moodGroups: ['Vor dem Kacken', 'Nach dem Kacken'],
       moods: [
-        { emoji: '😌', label: 'Entspannt' },
-        { emoji: '🧻', label: 'Gerettet' },
-        { emoji: '📖', label: 'Lesestunde' },
-        { emoji: '💨', label: 'Fix' },
-        { emoji: '👑', label: 'Thron-König' },
-        { emoji: '🤯', label: 'Befreit' },
-        { emoji: '🕵️', label: 'Undercover' },
-        { emoji: '😅', label: 'Knapp!' }
+        { emoji: '🙂', label: 'Gut' },
+        { emoji: '😄', label: 'Super' },
+        { emoji: '😐', label: 'Neutral' },
+        { emoji: '😊', label: 'Zufrieden' },
+        { emoji: '☹️', label: 'Unwohl' },
+        { emoji: '😠', label: 'Genervt' },
+        { emoji: '😕', label: 'Skeptisch' }
       ],
       extraFields: [
         {
@@ -34,16 +34,40 @@
           ]
         },
         {
-          key: 'Bewertung',
-          label: 'Bewertung (Klopapierrollen)',
-          type: 'select',
-          options: [
-            '🧻🧻🧻🧻🧻 (5/5 Luxus)',
-            '🧻🧻🧻🧻 (4/5 Solide)',
-            '🧻🧻🧻 (3/5 Okay)',
-            '🧻🧻 (2/5 Luft nach oben)',
-            '🧻 (1/5 Notfall)'
-          ]
+          key: 'Hygiene',
+          label: '⛑️ Hygiene',
+          type: 'rating',
+          options: ['1', '2', '3', '4', '5']
+        },
+        {
+          key: 'Wasserkomfort',
+          label: '😌 Wasserkomfort',
+          type: 'rating',
+          options: ['1', '2', '3', '4', '5']
+        },
+        {
+          key: 'Sauberkeit',
+          label: '🛡️ Sauberkeit',
+          type: 'rating',
+          options: ['1', '2', '3', '4', '5']
+        },
+        {
+          key: 'Toilettenpapier',
+          label: '🧻 Toilettenpapier',
+          type: 'rating',
+          options: ['1', '2', '3', '4', '5']
+        },
+        {
+          key: 'Gerüche',
+          label: '💨 Gerüche',
+          type: 'rating',
+          options: ['1', '2', '3', '4', '5']
+        },
+        {
+          key: 'Beleuchtung',
+          label: '⚡ Beleuchtung',
+          type: 'rating',
+          options: ['1', '2', '3', '4', '5']
         },
         {
           key: 'Song',
@@ -89,6 +113,7 @@
       authorPlaceholder: 'Euer Name / Eure Namen',
       messagePlaceholder: 'Schreibt dem Brautpaar ein paar liebe Worte...',
       submitLabel: 'Glückwunsch senden ✨',
+      moodGroups: [],
       moods: [
         { emoji: '🥂', label: 'Anstoßen' },
         { emoji: '💕', label: 'Verliebt' },
@@ -120,6 +145,7 @@
       authorPlaceholder: 'Dein Party-Name',
       messagePlaceholder: 'Wie ist die Stimmung? Grüße an die Crowd!',
       submitLabel: 'Abfeiern & Posten 🚀',
+      moodGroups: [],
       moods: [
         { emoji: '🥳', label: 'Feierlaune' },
         { emoji: '🪩', label: 'Disco' },
@@ -155,9 +181,12 @@
   var state = {
     theme: 'toilet',
     mood: THEMES.toilet.moods[0].emoji,
+    moodAfter: THEMES.toilet.moods[0].emoji,
     activeMoods: THEMES.toilet.moods,
+    activeMoodGroups: THEMES.toilet.moodGroups,
     activeExtraFields: THEMES.toilet.extraFields,
     moodsJson: '',
+    moodGroupsJson: '',
     extraFieldsJson: '',
     hasDrawn: false,
     isDrawing: false,
@@ -253,13 +282,95 @@
     el.status.className = 'form-status' + (type ? ' is-' + type : '');
   }
 
-  function renderMoods(moods) {
+  function renderMoods(moods, moodGroups) {
     el.moodGroup.textContent = '';
     var hasCurrent = moods.some(function (m) {
       return m.emoji === state.mood;
     });
     if (!hasCurrent) {
       state.mood = moods[0].emoji;
+    }
+    var hasAfter = moods.some(function (m) {
+      return m.emoji === state.moodAfter;
+    });
+    if (!hasAfter) {
+      state.moodAfter = moods[0].emoji;
+    }
+
+    if (Array.isArray(moodGroups) && moodGroups.length === 2) {
+      var fieldset = document.createElement('fieldset');
+      fieldset.className = 'mood-fieldset';
+
+      var legend = document.createElement('legend');
+      legend.className = 'mood-legend';
+      legend.textContent = 'Stimmung:';
+      fieldset.appendChild(legend);
+
+      var cols = document.createElement('div');
+      cols.className = 'mood-columns';
+
+      moodGroups.forEach(function (groupTitle, colIdx) {
+        var col = document.createElement('div');
+        col.className = 'mood-col';
+
+        var heading = document.createElement('div');
+        heading.className = 'mood-col-title';
+        heading.textContent = String(groupTitle);
+        col.appendChild(heading);
+
+        var list = document.createElement('div');
+        list.className = 'mood-col-list';
+        list.setAttribute('role', 'radiogroup');
+        list.setAttribute('aria-label', String(groupTitle));
+
+        moods.forEach(function (item) {
+          var currentVal = colIdx === 0 ? state.mood : state.moodAfter;
+          var isChecked = item.emoji === currentVal;
+
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'mood-face-btn';
+          btn.setAttribute('role', 'radio');
+          btn.setAttribute('aria-checked', isChecked ? 'true' : 'false');
+          btn.title = item.label;
+
+          var emojiSpan = document.createElement('span');
+          emojiSpan.className = 'mood-face-emoji';
+          emojiSpan.textContent = item.emoji;
+
+          var checkSpan = document.createElement('span');
+          checkSpan.className = 'mood-face-check';
+          checkSpan.textContent = isChecked ? '☑' : '☐';
+
+          btn.appendChild(emojiSpan);
+          btn.appendChild(checkSpan);
+
+          btn.addEventListener('click', function () {
+            if (colIdx === 0) {
+              state.mood = item.emoji;
+            } else {
+              state.moodAfter = item.emoji;
+            }
+            Array.prototype.forEach.call(list.children, function (child) {
+              var active = child === btn;
+              child.setAttribute('aria-checked', active ? 'true' : 'false');
+              var box = child.querySelector('.mood-face-check');
+              if (box) {
+                box.textContent = active ? '☑' : '☐';
+              }
+            });
+          });
+
+          list.appendChild(btn);
+        });
+
+        col.appendChild(list);
+        cols.appendChild(col);
+      });
+
+      fieldset.appendChild(cols);
+      el.moodGroup.appendChild(fieldset);
+      return;
     }
 
     moods.forEach(function (item) {
@@ -292,7 +403,62 @@
 
   function renderExtraFields(fields) {
     el.extraFields.textContent = '';
+    var ratingMatrix = null;
+
     fields.forEach(function (field, idx) {
+      if (field.type === 'rating') {
+        if (!ratingMatrix) {
+          ratingMatrix = document.createElement('div');
+          ratingMatrix.className = 'rating-matrix';
+          el.extraFields.appendChild(ratingMatrix);
+        }
+
+        var row = document.createElement('div');
+        row.className = 'rating-row';
+
+        var rLabel = document.createElement('span');
+        rLabel.className = 'rating-label';
+        rLabel.textContent = field.label;
+        row.appendChild(rLabel);
+
+        var boxes = document.createElement('div');
+        boxes.className = 'rating-boxes';
+        boxes.setAttribute('role', 'radiogroup');
+        boxes.setAttribute('aria-label', field.label);
+        boxes.dataset.extraRatingKey = field.key;
+        boxes.dataset.ratingValue = '';
+
+        var ratingOpts = Array.isArray(field.options) && field.options.length > 0
+          ? field.options
+          : ['1', '2', '3', '4', '5'];
+
+        ratingOpts.forEach(function (optVal) {
+          var scoreStr = String(optVal);
+          var formatted = scoreStr + '/5';
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'rating-box';
+          btn.setAttribute('role', 'radio');
+          btn.setAttribute('aria-checked', 'false');
+          btn.textContent = scoreStr;
+
+          btn.addEventListener('click', function () {
+            var clearing = boxes.dataset.ratingValue === formatted;
+            boxes.dataset.ratingValue = clearing ? '' : formatted;
+            Array.prototype.forEach.call(boxes.children, function (child) {
+              child.setAttribute('aria-checked', !clearing && child === btn ? 'true' : 'false');
+            });
+          });
+
+          boxes.appendChild(btn);
+        });
+
+        row.appendChild(boxes);
+        ratingMatrix.appendChild(row);
+        return;
+      }
+
+      ratingMatrix = null;
       var wrap = document.createElement('div');
       wrap.className = 'field';
 
@@ -467,7 +633,7 @@
     state.comicTimer = window.setInterval(showNextComic, 12000);
   }
 
-  function applyTheme(themeName, forceFields, customMoods, customExtraFields) {
+  function applyTheme(themeName, forceFields, customMoods, customExtraFields, customMoodGroups) {
     var key = THEMES[themeName] ? themeName : 'toilet';
     var themeChanged = state.theme !== key;
     state.theme = key;
@@ -481,14 +647,23 @@
     el.submitBtn.textContent = cfg.submitLabel;
 
     var nextMoods = Array.isArray(customMoods) && customMoods.length > 0 ? customMoods : cfg.moods;
+    var nextMoodGroups = Array.isArray(customMoodGroups) ? customMoodGroups : (cfg.moodGroups || []);
     var nextExtra = Array.isArray(customExtraFields) ? customExtraFields : cfg.extraFields;
     var nextMoodsJson = JSON.stringify(nextMoods);
+    var nextMoodGroupsJson = JSON.stringify(nextMoodGroups);
     var nextExtraJson = JSON.stringify(nextExtra);
 
-    if (themeChanged || forceFields || nextMoodsJson !== state.moodsJson) {
+    if (
+      themeChanged ||
+      forceFields ||
+      nextMoodsJson !== state.moodsJson ||
+      nextMoodGroupsJson !== state.moodGroupsJson
+    ) {
       state.activeMoods = nextMoods;
+      state.activeMoodGroups = nextMoodGroups;
       state.moodsJson = nextMoodsJson;
-      renderMoods(nextMoods);
+      state.moodGroupsJson = nextMoodGroupsJson;
+      renderMoods(nextMoods, nextMoodGroups);
     }
 
     if (themeChanged || forceFields || nextExtraJson !== state.extraFieldsJson) {
@@ -510,19 +685,10 @@
     if (isNaN(date.getTime())) {
       return '';
     }
-    var diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
-    if (diffSec < 45) {
-      return 'gerade eben';
-    }
-    if (diffSec < 3600) {
-      return 'vor ' + Math.floor(diffSec / 60) + ' Min.';
-    }
-    if (diffSec < 86400) {
-      return 'vor ' + Math.floor(diffSec / 3600) + ' Std.';
-    }
     return date.toLocaleString('de-DE', {
       day: '2-digit',
       month: '2-digit',
+      year: 'numeric',
       hour: '2-digit',
       minute: '2-digit'
     });
@@ -623,7 +789,8 @@
           cfg.theme ? String(cfg.theme) : state.theme,
           false,
           Array.isArray(cfg.moods) && cfg.moods.length > 0 ? cfg.moods : null,
-          Array.isArray(cfg.extra_fields) ? cfg.extra_fields : null
+          Array.isArray(cfg.extra_fields) ? cfg.extra_fields : null,
+          Array.isArray(cfg.mood_groups) ? cfg.mood_groups : null
         );
       })
       .catch(function () {
@@ -663,6 +830,12 @@
         extra[group.dataset.extraRadioKey] = checked.value;
       }
     });
+    var ratingGroups = el.extraFields.querySelectorAll('[data-extra-rating-key]');
+    Array.prototype.forEach.call(ratingGroups, function (group) {
+      if (group.dataset.ratingValue) {
+        extra[group.dataset.extraRatingKey] = group.dataset.ratingValue;
+      }
+    });
     return extra;
   }
 
@@ -693,10 +866,15 @@
       }
     }
 
+    var moodValue =
+      Array.isArray(state.activeMoodGroups) && state.activeMoodGroups.length === 2
+        ? state.mood + ' → ' + state.moodAfter
+        : state.mood;
+
     var payload = {
       author: author,
       message: message,
-      mood: state.mood,
+      mood: moodValue,
       extra: collectExtra(),
       drawing: drawing,
       theme: state.theme
