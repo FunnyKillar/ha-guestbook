@@ -32,11 +32,18 @@ Ein schlankes, lokal betriebenes Multi-Gästebuch für Home Assistant (HACS-komp
 
 ![Home Assistant Admin-Panel – Formular-Felder](docs/screenshots/admin-fields.png)
 
-## Installation (HACS)
+## Installation (HACS / Marketplace)
 
-1. Dieses Repository in HACS als benutzerdefiniertes Repository (Kategorie **Integration**) hinzufügen oder `custom_components/guestbook` in dein `config/custom_components/`-Verzeichnis kopieren.
-2. Home Assistant neu starten.
-3. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** nach **Gästebuch** suchen, Start-Theme (z. B. `toilet`), Port (`60000–65535`, Standard `60001`), Titel und Untertitel festlegen. Die anderen beiden Themes starten deaktiviert und können jederzeit im Admin-Panel aktiviert werden.
+### Über HACS (empfohlen)
+1. Öffne in Home Assistant **HACS**.
+2. Klicke oben rechts auf das Menü (**⋮**) → **Benutzerdefinierte Repositories**.
+3. Füge als **Repository** `https://github.com/FunnyKillar/ha-guestbook` ein, wähle als **Typ / Kategorie** **Integration** und klicke auf **Hinzufügen**.
+4. Suche anschließend in HACS nach **Gästebuch**, öffne den Eintrag und klicke auf **Herunterladen**.
+5. Starte **Home Assistant neu**.
+6. Gehe zu **Einstellungen → Geräte & Dienste → Integration hinzufügen**, suche nach **Gästebuch** und lege Start-Theme (z. B. `toilet`), Port (`60000–65535`, Standard `60001`), Titel und Untertitel fest. Die anderen beiden Themes starten deaktiviert und können jederzeit im Admin-Panel aktiviert werden.
+
+### Manuelle Installation
+Alternativ kannst du den Ordner `custom_components/guestbook` direkt in dein `config/custom_components/`-Verzeichnis kopieren, Home Assistant neu starten und die Integration wie oben beschrieben hinzufügen.
 
 ## Endpunkte
 
