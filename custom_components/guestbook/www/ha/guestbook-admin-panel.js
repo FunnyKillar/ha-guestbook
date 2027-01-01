@@ -53,6 +53,7 @@ class GuestbookAdminPanel extends HTMLElement {
     this._guestbooks = createEmptyGuestbooks();
     this._draftMoods = [];
     this._draftExtraFields = [];
+    this._dragState = null;
     this._rendered = false;
     this._onKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -494,14 +495,123 @@ class GuestbookAdminPanel extends HTMLElement {
     this._renderExtraFieldsEditor();
   }
 
+  _moveListItem(list, fromIndex, toIndex) {
+    if (
+      fromIndex === toIndex ||
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= list.length ||
+      toIndex >= list.length
+    ) {
+      return;
+    }
+    const [moved] = list.splice(fromIndex, 1);
+    list.splice(toIndex, 0, moved);
+  }
+
+  _createDragHandle() {
+    const handle = document.createElement('span');
+    handle.className = 'drag-handle';
+    handle.textContent = '⋮⋮';
+    handle.title = 'Ziehen zum Sortieren';
+    handle.setAttribute('aria-label', 'Ziehen zum Sortieren');
+    return handle;
+  }
+
+  _createMoveControls(list, index, renderFn) {
+    const wrap = document.createElement('div');
+    wrap.className = 'move-controls';
+
+    const upBtn = document.createElement('button');
+    upBtn.type = 'button';
+    upBtn.className = 'btn btn-move';
+    upBtn.textContent = '↑';
+    upBtn.title = 'Nach oben';
+    upBtn.setAttribute('aria-label', 'Nach oben verschieben');
+    upBtn.disabled = index === 0;
+    upBtn.addEventListener('click', () => {
+      this._moveListItem(list, index, index - 1);
+      renderFn();
+    });
+
+    const downBtn = document.createElement('button');
+    downBtn.type = 'button';
+    downBtn.className = 'btn btn-move';
+    downBtn.textContent = '↓';
+    downBtn.title = 'Nach unten';
+    downBtn.setAttribute('aria-label', 'Nach unten verschieben');
+    downBtn.disabled = index === list.length - 1;
+    downBtn.addEventListener('click', () => {
+      this._moveListItem(list, index, index + 1);
+      renderFn();
+    });
+
+    wrap.appendChild(upBtn);
+    wrap.appendChild(downBtn);
+    return wrap;
+  }
+
+  _wireDragAndDrop(itemEl, handleEl, list, index, renderFn, dragKey) {
+    itemEl.draggable = false;
+    handleEl.addEventListener('mousedown', () => {
+      itemEl.draggable = true;
+    });
+    handleEl.addEventListener('mouseup', () => {
+      itemEl.draggable = false;
+    });
+    itemEl.addEventListener('dragstart', (e) => {
+      this._dragState = { key: dragKey, index };
+      itemEl.classList.add('dragging');
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', String(index));
+      }
+    });
+    itemEl.addEventListener('dragover', (e) => {
+      if (!this._dragState || this._dragState.key !== dragKey || this._dragState.index === index) {
+        return;
+      }
+      e.preventDefault();
+      if (e.dataTransfer) {
+        e.dataTransfer.dropEffect = 'move';
+      }
+      itemEl.classList.add('drag-over');
+    });
+    itemEl.addEventListener('dragleave', () => {
+      itemEl.classList.remove('drag-over');
+    });
+    itemEl.addEventListener('drop', (e) => {
+      e.preventDefault();
+      itemEl.classList.remove('drag-over');
+      if (!this._dragState || this._dragState.key !== dragKey) return;
+      const fromIndex = this._dragState.index;
+      this._dragState = null;
+      if (fromIndex !== index) {
+        this._moveListItem(list, fromIndex, index);
+        renderFn();
+      }
+    });
+    itemEl.addEventListener('dragend', () => {
+      itemEl.draggable = false;
+      itemEl.classList.remove('dragging');
+      itemEl.classList.remove('drag-over');
+      this._dragState = null;
+    });
+  }
+
   _renderMoodsEditor() {
     const container = this.shadowRoot.getElementById('moods-editor-list');
     if (!container) return;
     container.textContent = '';
 
+    const rerender = () => this._renderMoodsEditor();
+
     this._draftMoods.forEach((mood, index) => {
       const row = document.createElement('div');
       row.className = 'editor-row';
+
+      const handle = this._createDragHandle();
+      this._wireDragAndDrop(row, handle, this._draftMoods, index, rerender, 'moods');
 
       const emojiInput = document.createElement('input');
       emojiInput.type = 'text';
@@ -524,17 +634,21 @@ class GuestbookAdminPanel extends HTMLElement {
         this._draftMoods[index].label = e.target.value;
       });
 
+      const moveControls = this._createMoveControls(this._draftMoods, index, rerender);
+
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'btn btn-danger';
       delBtn.textContent = 'Entfernen';
       delBtn.addEventListener('click', () => {
         this._draftMoods.splice(index, 1);
-        this._renderMoodsEditor();
+        rerender();
       });
 
+      row.appendChild(handle);
       row.appendChild(emojiInput);
       row.appendChild(labelInput);
+      row.appendChild(moveControls);
       row.appendChild(delBtn);
       container.appendChild(row);
     });
@@ -545,9 +659,14 @@ class GuestbookAdminPanel extends HTMLElement {
     if (!container) return;
     container.textContent = '';
 
+    const rerender = () => this._renderExtraFieldsEditor();
+
     this._draftExtraFields.forEach((field, index) => {
       const block = document.createElement('div');
       block.className = 'field-block';
+
+      const handle = this._createDragHandle();
+      this._wireDragAndDrop(block, handle, this._draftExtraFields, index, rerender, 'extra_fields');
 
       const topRow = document.createElement('div');
       topRow.className = 'field-block-top';
@@ -579,8 +698,10 @@ class GuestbookAdminPanel extends HTMLElement {
       typeSelect.value = field.type === 'select' ? 'select' : (field.type === 'rating' ? 'rating' : 'text');
       typeSelect.addEventListener('change', (e) => {
         this._draftExtraFields[index].type = e.target.value;
-        this._renderExtraFieldsEditor();
+        rerender();
       });
+
+      const moveControls = this._createMoveControls(this._draftExtraFields, index, rerender);
 
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
@@ -588,11 +709,13 @@ class GuestbookAdminPanel extends HTMLElement {
       delBtn.textContent = 'Entfernen';
       delBtn.addEventListener('click', () => {
         this._draftExtraFields.splice(index, 1);
-        this._renderExtraFieldsEditor();
+        rerender();
       });
 
+      topRow.appendChild(handle);
       topRow.appendChild(labelInput);
       topRow.appendChild(typeSelect);
+      topRow.appendChild(moveControls);
       topRow.appendChild(delBtn);
       block.appendChild(topRow);
 
@@ -1029,9 +1152,47 @@ class GuestbookAdminPanel extends HTMLElement {
 
         .editor-row {
           display: grid;
-          grid-template-columns: 76px 1fr auto;
+          grid-template-columns: auto 76px 1fr auto auto;
           gap: 8px;
           align-items: center;
+        }
+
+        .drag-handle {
+          cursor: grab;
+          user-select: none;
+          color: var(--secondary-text-color, #727272);
+          font-size: 1.05rem;
+          padding: 4px 6px;
+          border-radius: 6px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .drag-handle:active {
+          cursor: grabbing;
+        }
+
+        .move-controls {
+          display: inline-flex;
+          gap: 4px;
+          align-items: center;
+        }
+
+        .btn-move {
+          padding: 4px 8px;
+          font-size: 0.82rem;
+          min-width: 28px;
+          line-height: 1.2;
+        }
+
+        .dragging {
+          opacity: 0.45;
+        }
+
+        .drag-over {
+          outline: 2px dashed var(--primary-color, #03a9f4);
+          outline-offset: 2px;
         }
 
         .mood-groups-grid {
@@ -1056,7 +1217,7 @@ class GuestbookAdminPanel extends HTMLElement {
 
         .field-block-top {
           display: grid;
-          grid-template-columns: 1fr 140px auto;
+          grid-template-columns: auto 1fr 140px auto auto;
           gap: 8px;
           align-items: center;
         }
