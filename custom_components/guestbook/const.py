@@ -33,6 +33,7 @@ CONF_SUBTITLE = "subtitle"
 CONF_THEME = "theme"
 CONF_ENABLED = "enabled"
 CONF_TILE_ERA = "tile_era"
+CONF_TILE_ERA_ON_FORM = "tile_era_on_form"
 CONF_MOODS = "moods"
 CONF_MOOD_GROUPS = "mood_groups"
 CONF_EXTRA_FIELDS = "extra_fields"
@@ -40,7 +41,10 @@ CONF_CUSTOM_THEME = "custom_theme"
 
 TILE_ERAS = ("all", "plain", "1980s", "1990s", "2000s", "2010s", "2020s")
 DEFAULT_TILE_ERA = "all"
-CUSTOM_THEME_FONTS = ("default", "sans", "serif", "playful")
+CUSTOM_THEME_FONTS = ("default", "sans", "serif", "playful", "mono")
+CUSTOM_THEME_BORDER_STYLES = ("default", "solid", "dashed", "none")
+CUSTOM_THEME_SHADOWS = ("default", "none", "soft", "strong")
+CUSTOM_THEME_BG_FITS = ("cover", "contain", "repeat")
 MAX_THEME_IMAGE_BYTES = 1_500_000
 
 DEFAULT_MOOD_GROUPS: dict[str, list[str]] = {

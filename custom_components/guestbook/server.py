@@ -17,6 +17,7 @@ from .const import (
     CONF_SUBTITLE,
     CONF_THEME,
     CONF_TILE_ERA,
+    CONF_TILE_ERA_ON_FORM,
     CONF_TITLE,
     DEFAULT_EXTRA_FIELDS,
     DEFAULT_MOODS,
@@ -56,6 +57,7 @@ def create_app(
                 CONF_SUBTITLE: config[CONF_SUBTITLE],
                 CONF_THEME: theme,
                 CONF_TILE_ERA: config.get(CONF_TILE_ERA, DEFAULT_TILE_ERA),
+                CONF_TILE_ERA_ON_FORM: bool(config.get(CONF_TILE_ERA_ON_FORM, False)),
                 CONF_MOODS: config.get(CONF_MOODS, DEFAULT_MOODS[theme]),
                 CONF_MOOD_GROUPS: config.get(
                     CONF_MOOD_GROUPS, DEFAULT_MOOD_GROUPS[theme]

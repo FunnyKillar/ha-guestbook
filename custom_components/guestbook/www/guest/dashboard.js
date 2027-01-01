@@ -5,10 +5,16 @@
   var API_BASE = /\/dashboard\/$/i.test(window.location.pathname) ? '../' : '';
   var HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
   var CUSTOM_IMG_RE = /^data:image\/(png|jpeg|webp|svg\+xml);base64,/;
+  var CUSTOM_SHADOWS = {
+    none: 'none',
+    soft: '0 4px 14px rgba(0, 0, 0, 0.07)',
+    strong: '0 18px 44px rgba(0, 0, 0, 0.22)'
+  };
   var CUSTOM_FONTS = {
     sans: 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
     serif: 'Georgia, "Times New Roman", Times, serif',
-    playful: '"Comic Sans MS", "Chalkboard SE", "Trebuchet MS", system-ui, sans-serif'
+    playful: '"Comic Sans MS", "Chalkboard SE", "Trebuchet MS", system-ui, sans-serif',
+    mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
   };
 
   var THEME_BADGES = {
@@ -366,6 +372,36 @@
       root.style.removeProperty('--text');
     }
 
+    if (typeof ct.muted_color === 'string' && HEX_COLOR_RE.test(ct.muted_color)) {
+      root.style.setProperty('--text-muted', ct.muted_color);
+    } else {
+      root.style.removeProperty('--text-muted');
+    }
+
+    if (typeof ct.border_color === 'string' && HEX_COLOR_RE.test(ct.border_color)) {
+      root.style.setProperty('--border', ct.border_color);
+    } else {
+      root.style.removeProperty('--border');
+    }
+
+    if (typeof ct.card_radius === 'number' && ct.card_radius >= 0 && ct.card_radius <= 32) {
+      root.style.setProperty('--radius', Math.round(ct.card_radius) + 'px');
+    } else {
+      root.style.removeProperty('--radius');
+    }
+
+    if (ct.card_border_style && ct.card_border_style !== 'default') {
+      root.setAttribute('data-card-border', ct.card_border_style);
+    } else {
+      root.removeAttribute('data-card-border');
+    }
+
+    if (ct.shadow_strength && CUSTOM_SHADOWS[ct.shadow_strength]) {
+      root.style.setProperty('--shadow', CUSTOM_SHADOWS[ct.shadow_strength]);
+    } else {
+      root.style.removeProperty('--shadow');
+    }
+
     var fontVal = ct.font_style && CUSTOM_FONTS[ct.font_style] ? CUSTOM_FONTS[ct.font_style] : '';
     if (fontVal) {
       root.style.setProperty('--font-sans', fontVal);
@@ -378,9 +414,15 @@
     if (typeof ct.bg_image === 'string' && CUSTOM_IMG_RE.test(ct.bg_image)) {
       document.body.style.backgroundImage = 'url("' + ct.bg_image + '")';
       document.body.classList.add('has-custom-bg');
+      if (ct.bg_image_fit) {
+        document.body.dataset.bgFit = ct.bg_image_fit;
+      } else {
+        delete document.body.dataset.bgFit;
+      }
     } else {
       document.body.style.backgroundImage = '';
       document.body.classList.remove('has-custom-bg');
+      delete document.body.dataset.bgFit;
     }
 
     if (el.customHeaderImg) {

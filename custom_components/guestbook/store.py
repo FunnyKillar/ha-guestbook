@@ -24,8 +24,12 @@ from .const import (
     CONF_SUBTITLE,
     CONF_THEME,
     CONF_TILE_ERA,
+    CONF_TILE_ERA_ON_FORM,
     CONF_TITLE,
+    CUSTOM_THEME_BG_FITS,
+    CUSTOM_THEME_BORDER_STYLES,
     CUSTOM_THEME_FONTS,
+    CUSTOM_THEME_SHADOWS,
     DEFAULT_EXTRA_FIELDS,
     DEFAULT_MOODS,
     DEFAULT_MOOD_GROUPS,
@@ -128,7 +132,14 @@ def _validate_custom_theme(value: Any) -> dict[str, Any]:
         raise ValueError("custom_theme must be a dict")
 
     cleaned: dict[str, Any] = {}
-    for color_key in ("bg_color", "card_color", "accent_color", "text_color"):
+    for color_key in (
+        "bg_color",
+        "card_color",
+        "accent_color",
+        "text_color",
+        "muted_color",
+        "border_color",
+    ):
         raw_color = value.get(color_key)
         if raw_color is None or raw_color == "":
             continue
@@ -141,6 +152,39 @@ def _validate_custom_theme(value: Any) -> dict[str, Any]:
         if not isinstance(font_style, str) or font_style not in CUSTOM_THEME_FONTS:
             raise ValueError(f"custom_theme.font_style must be one of {CUSTOM_THEME_FONTS}")
         cleaned["font_style"] = font_style
+
+    if "card_radius" in value and value["card_radius"] is not None:
+        raw_radius = value["card_radius"]
+        if isinstance(raw_radius, bool) or not isinstance(raw_radius, (int, float)):
+            raise ValueError("custom_theme.card_radius must be an integer between 0 and 32")
+        radius = int(round(float(raw_radius)))
+        if radius < 0 or radius > 32:
+            raise ValueError("custom_theme.card_radius must be between 0 and 32")
+        cleaned["card_radius"] = radius
+
+    if "card_border_style" in value and value["card_border_style"] not in (None, ""):
+        border_style = value["card_border_style"]
+        if not isinstance(border_style, str) or border_style not in CUSTOM_THEME_BORDER_STYLES:
+            raise ValueError(
+                f"custom_theme.card_border_style must be one of {CUSTOM_THEME_BORDER_STYLES}"
+            )
+        cleaned["card_border_style"] = border_style
+
+    if "shadow_strength" in value and value["shadow_strength"] not in (None, ""):
+        shadow_strength = value["shadow_strength"]
+        if not isinstance(shadow_strength, str) or shadow_strength not in CUSTOM_THEME_SHADOWS:
+            raise ValueError(
+                f"custom_theme.shadow_strength must be one of {CUSTOM_THEME_SHADOWS}"
+            )
+        cleaned["shadow_strength"] = shadow_strength
+
+    if "bg_image_fit" in value and value["bg_image_fit"] not in (None, ""):
+        bg_fit = value["bg_image_fit"]
+        if not isinstance(bg_fit, str) or bg_fit not in CUSTOM_THEME_BG_FITS:
+            raise ValueError(
+                f"custom_theme.bg_image_fit must be one of {CUSTOM_THEME_BG_FITS}"
+            )
+        cleaned["bg_image_fit"] = bg_fit
 
     if "bg_opacity" in value and value["bg_opacity"] is not None:
         raw_opacity = value["bg_opacity"]
@@ -486,6 +530,7 @@ class GuestbookStore:
             CONF_TILE_ERA: _validate_tile_era(
                 defaults.get(CONF_TILE_ERA, DEFAULT_TILE_ERA)
             ),
+            CONF_TILE_ERA_ON_FORM: bool(defaults.get(CONF_TILE_ERA_ON_FORM, False)),
             CONF_MOODS: _validate_moods(
                 defaults.get(CONF_MOODS, deepcopy(DEFAULT_MOODS[self.theme]))
             ),
@@ -531,6 +576,8 @@ class GuestbookStore:
                 cfg[CONF_TILE_ERA] = _validate_tile_era(raw_cfg[CONF_TILE_ERA])
             except ValueError:
                 pass
+        if isinstance(raw_cfg.get(CONF_TILE_ERA_ON_FORM), bool):
+            cfg[CONF_TILE_ERA_ON_FORM] = raw_cfg[CONF_TILE_ERA_ON_FORM]
         if CONF_MOODS in raw_cfg:
             try:
                 cfg[CONF_MOODS] = _validate_moods(raw_cfg[CONF_MOODS])
@@ -617,6 +664,7 @@ class GuestbookStore:
         title: Any = None,
         subtitle: Any = None,
         tile_era: Any = None,
+        tile_era_on_form: Any = None,
         moods: Any = None,
         mood_groups: Any = None,
         extra_fields: Any = None,
@@ -642,6 +690,10 @@ class GuestbookStore:
                 )
             if tile_era is not None:
                 cfg[CONF_TILE_ERA] = _validate_tile_era(tile_era)
+            if tile_era_on_form is not None:
+                if not isinstance(tile_era_on_form, bool):
+                    raise ValueError("tile_era_on_form must be a boolean")
+                cfg[CONF_TILE_ERA_ON_FORM] = tile_era_on_form
             if moods is not None:
                 cfg[CONF_MOODS] = _validate_moods(moods)
             if mood_groups is not None:

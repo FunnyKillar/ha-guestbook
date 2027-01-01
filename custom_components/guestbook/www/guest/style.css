@@ -916,10 +916,11 @@ textarea:focus {
 /* =========================================================
    ROTATING BATHROOM TILE ERAS (/Dashboard, theme === toilet)
    ========================================================= */
-:root[data-theme="toilet"] body.dashboard-body {
+:root[data-theme="toilet"] body {
   transition: background-color 0.5s ease;
 }
 
+:root[data-theme="toilet"] body[data-tile-era] .hero,
 :root[data-theme="toilet"] .dashboard-hero {
   background: rgba(255, 253, 248, 0.92);
   border: 1.5px solid var(--border);
@@ -933,7 +934,7 @@ textarea:focus {
 }
 
 /* 1980s: Bahama-Beige retro square tiles with dark grout & 80s accent */
-:root[data-theme="toilet"] body.dashboard-body[data-tile-era="1980s"] {
+:root[data-theme="toilet"] body[data-tile-era="1980s"] {
   background-color: #dfd0b4;
   background-image:
     linear-gradient(to right, #7a6752 2px, transparent 2px),
@@ -943,7 +944,7 @@ textarea:focus {
 }
 
 /* 1990s: White & mint pastel diagonal tile pattern */
-:root[data-theme="toilet"] body.dashboard-body[data-tile-era="1990s"] {
+:root[data-theme="toilet"] body[data-tile-era="1990s"] {
   background-color: #f4faf8;
   background-image:
     linear-gradient(45deg, #bfe3d7 25%, transparent 25%, transparent 75%, #bfe3d7 75%),
@@ -953,7 +954,7 @@ textarea:focus {
 }
 
 /* 2000s: Blue/turquoise glass mosaic tiles */
-:root[data-theme="toilet"] body.dashboard-body[data-tile-era="2000s"] {
+:root[data-theme="toilet"] body[data-tile-era="2000s"] {
   background-color: #cbeaf6;
   background-image:
     linear-gradient(to right, rgba(255, 255, 255, 0.85) 2px, transparent 2px),
@@ -963,14 +964,14 @@ textarea:focus {
 }
 
 /* 2010s: Classic white Metro / Subway tiles with grey grout */
-:root[data-theme="toilet"] body.dashboard-body[data-tile-era="2010s"] {
+:root[data-theme="toilet"] body[data-tile-era="2010s"] {
   background-color: #f7f8fa;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='48' viewBox='0 0 96 48'%3E%3Crect width='96' height='48' fill='%23f8fafc'/%3E%3Cpath d='M0 0h96M0 24h96M48 0v24M0 24v24M96 24v24' stroke='%239ca3af' stroke-width='2'/%3E%3C/svg%3E");
   background-size: 96px 48px;
 }
 
 /* 2020s: Modern sage/stone geometric hexagon tiles */
-:root[data-theme="toilet"] body.dashboard-body[data-tile-era="2020s"] {
+:root[data-theme="toilet"] body[data-tile-era="2020s"] {
   background-color: #e4e6df;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cg fill='none' stroke='%23aeb6aa' stroke-width='2'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66z' fill='%23d7dfd3'/%3E%3Cpath d='M28 100L0 84V50l28 16 28-16v34L28 100z' fill='%23ebe9e2'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 56px 100px;
@@ -1002,4 +1003,32 @@ body.has-custom-bg {
   background-position: center !important;
   background-attachment: fixed !important;
   background-repeat: no-repeat !important;
+}
+
+body.has-custom-bg[data-bg-fit="contain"] {
+  background-size: contain !important;
+}
+
+body.has-custom-bg[data-bg-fit="repeat"] {
+  background-size: auto !important;
+  background-repeat: repeat !important;
+  background-attachment: scroll !important;
+}
+
+:root[data-card-border="solid"] .card,
+:root[data-card-border="solid"] .polaroid-card,
+:root[data-card-border="solid"] .entry-card {
+  border-style: solid !important;
+}
+
+:root[data-card-border="dashed"] .card,
+:root[data-card-border="dashed"] .polaroid-card,
+:root[data-card-border="dashed"] .entry-card {
+  border-style: dashed !important;
+}
+
+:root[data-card-border="none"] .card,
+:root[data-card-border="none"] .polaroid-card,
+:root[data-card-border="none"] .entry-card {
+  border-color: transparent !important;
 }

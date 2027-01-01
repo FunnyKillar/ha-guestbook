@@ -13,9 +13,25 @@ const DEFAULT_PORTS = {
 };
 
 const THEME_COLOR_DEFAULTS = {
-  toilet: { bg_color: '#f5efe6', card_color: '#ffffff', accent_color: '#8b5e3c', text_color: '#2b241d' },
-  wedding: { bg_color: '#faf7f2', card_color: '#ffffff', accent_color: '#7a8f74', text_color: '#2f2d2a' },
-  party: { bg_color: '#1b1132', card_color: '#291a4a', accent_color: '#ff4d9d', text_color: '#ffffff' },
+  toilet: { bg_color: '#f5efe6', card_color: '#ffffff', accent_color: '#8b5e3c', text_color: '#2b241d', muted_color: '#6b5b4b', border_color: '#e5d9c8' },
+  wedding: { bg_color: '#faf7f2', card_color: '#ffffff', accent_color: '#7a8f74', text_color: '#2f2d2a', muted_color: '#6b6760', border_color: '#e7e0d4' },
+  party: { bg_color: '#1b1132', card_color: '#291a4a', accent_color: '#ff4d9d', text_color: '#ffffff', muted_color: '#c9b8ea', border_color: '#432d73' },
+};
+
+const THEME_PRESETS = {
+  default: { label: 'Standard', theme: {} },
+  dark: {
+    label: 'Dunkel & Edel',
+    theme: { bg_color: '#14171f', card_color: '#1e2330', accent_color: '#38bdf8', text_color: '#f1f5f9', muted_color: '#94a3b8', border_color: '#334155', card_radius: 14, shadow_strength: 'strong' },
+  },
+  pastel: {
+    label: 'Pastell & Sanft',
+    theme: { bg_color: '#fdf4f5', card_color: '#ffffff', accent_color: '#e879a0', text_color: '#3b2c35', muted_color: '#7c6571', border_color: '#f3d5de', card_radius: 20, card_border_style: 'solid', shadow_strength: 'soft', font_style: 'sans' },
+  },
+  neon: {
+    label: 'Neon Party',
+    theme: { bg_color: '#0f0a1e', card_color: '#1a1136', accent_color: '#00f5d4', text_color: '#f8fafc', muted_color: '#a78bfa', border_color: '#7c3aed', card_radius: 12, card_border_style: 'solid', shadow_strength: 'strong', font_style: 'playful' },
+  },
 };
 
 const FONT_PREVIEW_FAMILIES = {
@@ -23,6 +39,7 @@ const FONT_PREVIEW_FAMILIES = {
   sans: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
   serif: 'Georgia, "Times New Roman", serif',
   playful: '"Comic Sans MS", "Trebuchet MS", cursive, sans-serif',
+  mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
 };
 
 const VALID_DRAWING_PREFIX = 'data:image/png;base64,';
@@ -31,7 +48,7 @@ const MAX_THEME_IMAGE_CHARS = 1450000;
 
 function createEmptyGuestbooks() {
   return {
-    toilet: { config: { title: '', subtitle: '', theme: 'toilet', port: 60001, enabled: true, tile_era: 'all', mood_groups: ['Vor dem Kacken', 'Nach dem Kacken'], custom_theme: {} }, entries: [], count: 0 },
+    toilet: { config: { title: '', subtitle: '', theme: 'toilet', port: 60001, enabled: true, tile_era: 'all', tile_era_on_form: false, mood_groups: ['Vor dem Kacken', 'Nach dem Kacken'], custom_theme: {} }, entries: [], count: 0 },
     wedding: { config: { title: '', subtitle: '', theme: 'wedding', port: 60002, enabled: false, mood_groups: [], custom_theme: {} }, entries: [], count: 0 },
     party: { config: { title: '', subtitle: '', theme: 'party', port: 60003, enabled: false, mood_groups: [], custom_theme: {} }, entries: [], count: 0 },
   };
@@ -70,6 +87,8 @@ class GuestbookAdminPanel extends HTMLElement {
     this._draftMoods = [];
     this._draftExtraFields = [];
     this._draftCustomTheme = {};
+    this._draftTileEra = 'all';
+    this._draftTileEraOnForm = false;
     this._wizardStep = 1;
     this._dragState = null;
     this._rendered = false;
@@ -138,7 +157,7 @@ class GuestbookAdminPanel extends HTMLElement {
           mood_groups: Array.isArray(cfg.mood_groups) ? cfg.mood_groups : [],
           extra_fields: Array.isArray(cfg.extra_fields) ? cfg.extra_fields : [],
           custom_theme: cfg.custom_theme && typeof cfg.custom_theme === 'object' ? { ...cfg.custom_theme } : {},
-          ...(theme === 'toilet' ? { tile_era: cfg.tile_era || 'all' } : {}),
+          ...(theme === 'toilet' ? { tile_era: cfg.tile_era || 'all', tile_era_on_form: Boolean(cfg.tile_era_on_form) } : {}),
         },
         entries,
         count: typeof gb.count === 'number' ? gb.count : entries.length,
@@ -286,12 +305,6 @@ class GuestbookAdminPanel extends HTMLElement {
         mood_groups: [g1, g2].filter(Boolean),
         extra_fields: extraFields,
       };
-      if (theme === 'toilet') {
-        const tileEraEl = root.getElementById('tile-era-select');
-        if (tileEraEl) {
-          payload.tile_era = tileEraEl.value || 'all';
-        }
-      }
       const updated = await this._hass.callApi('POST', 'guestbook_admin/config', payload);
       this._applyGuestbooksPayload(updated);
       this._renderAll();
@@ -511,15 +524,9 @@ class GuestbookAdminPanel extends HTMLElement {
     const portEl = root.getElementById('port-input');
     const titleEl = root.getElementById('title-input');
     const subtitleEl = root.getElementById('subtitle-input');
-    const tileEraField = root.getElementById('tile-era-field');
-    const tileEraEl = root.getElementById('tile-era-select');
     if (portEl) portEl.value = String(gb.config.port || DEFAULT_PORTS[this._selectedTheme]);
     if (titleEl) titleEl.value = gb.config.title || '';
     if (subtitleEl) subtitleEl.value = gb.config.subtitle || '';
-    if (tileEraField) tileEraField.hidden = this._selectedTheme !== 'toilet';
-    if (tileEraEl && this._selectedTheme === 'toilet') {
-      tileEraEl.value = gb.config.tile_era || 'all';
-    }
 
     const moodGroup1El = root.getElementById('mood-group-1');
     const moodGroup2El = root.getElementById('mood-group-2');
@@ -544,18 +551,35 @@ class GuestbookAdminPanel extends HTMLElement {
     this._draftCustomTheme = gb.config.custom_theme && typeof gb.config.custom_theme === 'object'
       ? { ...gb.config.custom_theme }
       : {};
+    this._draftTileEra = this._selectedTheme === 'toilet' ? (gb.config.tile_era || 'all') : 'all';
+    this._draftTileEraOnForm = this._selectedTheme === 'toilet' ? Boolean(gb.config.tile_era_on_form) : false;
     this._renderThemeWizard();
   }
 
   _buildCustomThemePayload() {
     const out = {};
-    for (const key of ['bg_color', 'card_color', 'accent_color', 'text_color']) {
+    for (const key of ['bg_color', 'card_color', 'accent_color', 'text_color', 'muted_color', 'border_color']) {
       if (typeof this._draftCustomTheme[key] === 'string' && /^#[0-9a-fA-F]{6}$/.test(this._draftCustomTheme[key])) {
         out[key] = this._draftCustomTheme[key];
       }
     }
-    if (['default', 'sans', 'serif', 'playful'].includes(this._draftCustomTheme.font_style) && this._draftCustomTheme.font_style !== 'default') {
+    if (['default', 'sans', 'serif', 'playful', 'mono'].includes(this._draftCustomTheme.font_style) && this._draftCustomTheme.font_style !== 'default') {
       out.font_style = this._draftCustomTheme.font_style;
+    }
+    if (this._draftCustomTheme.card_radius !== undefined && this._draftCustomTheme.card_radius !== null) {
+      const r = Math.round(Number(this._draftCustomTheme.card_radius));
+      if (Number.isFinite(r) && r >= 0 && r <= 32) {
+        out.card_radius = r;
+      }
+    }
+    if (['solid', 'dashed', 'none'].includes(this._draftCustomTheme.card_border_style)) {
+      out.card_border_style = this._draftCustomTheme.card_border_style;
+    }
+    if (['none', 'soft', 'strong'].includes(this._draftCustomTheme.shadow_strength)) {
+      out.shadow_strength = this._draftCustomTheme.shadow_strength;
+    }
+    if (['cover', 'contain', 'repeat'].includes(this._draftCustomTheme.bg_image_fit) && this._draftCustomTheme.bg_image_fit !== 'cover') {
+      out.bg_image_fit = this._draftCustomTheme.bg_image_fit;
     }
     if (this._draftCustomTheme.bg_opacity !== undefined && this._draftCustomTheme.bg_opacity !== null) {
       const op = Number(this._draftCustomTheme.bg_opacity);
@@ -583,12 +607,21 @@ class GuestbookAdminPanel extends HTMLElement {
     this._updateStatus();
 
     try {
-      const updated = await this._hass.callApi('POST', 'guestbook_admin/config', {
+      const payload = {
         theme,
         custom_theme: customTheme,
-      });
+      };
+      if (theme === 'toilet') {
+        payload.tile_era = resetToDefault ? 'all' : (this._draftTileEra || 'all');
+        payload.tile_era_on_form = resetToDefault ? false : Boolean(this._draftTileEraOnForm);
+      }
+      const updated = await this._hass.callApi('POST', 'guestbook_admin/config', payload);
       this._applyGuestbooksPayload(updated);
       this._draftCustomTheme = resetToDefault ? {} : { ...customTheme };
+      if (theme === 'toilet') {
+        this._draftTileEra = resetToDefault ? 'all' : (this._draftTileEra || 'all');
+        this._draftTileEraOnForm = resetToDefault ? false : Boolean(this._draftTileEraOnForm);
+      }
       this._renderThemeWizard();
       this._statusMessage = resetToDefault
         ? 'Standard-Theme wiederhergestellt.'
@@ -701,8 +734,8 @@ class GuestbookAdminPanel extends HTMLElement {
     if (prevBtn) prevBtn.disabled = step === 1;
     if (nextBtn) nextBtn.hidden = step === 3;
 
-    // Step 1: Colors & Font
-    for (const key of ['bg_color', 'card_color', 'accent_color', 'text_color']) {
+    // Step 1: Colors, Typography & Card Style
+    for (const key of ['bg_color', 'card_color', 'accent_color', 'text_color', 'muted_color', 'border_color']) {
       const picker = root.getElementById(`ct-${key}`);
       const badge = root.getElementById(`ct-${key}-val`);
       const val = this._draftCustomTheme[key];
@@ -712,7 +745,29 @@ class GuestbookAdminPanel extends HTMLElement {
     const fontEl = root.getElementById('ct-font_style');
     if (fontEl) fontEl.value = this._draftCustomTheme.font_style || 'default';
 
-    // Step 2: Images & Opacity
+    const radiusSlider = root.getElementById('ct-card_radius');
+    const radiusVal = root.getElementById('ct-card_radius-val');
+    const radius = this._draftCustomTheme.card_radius !== undefined ? Number(this._draftCustomTheme.card_radius) : 16;
+    if (radiusSlider) radiusSlider.value = String(radius);
+    if (radiusVal) radiusVal.textContent = this._draftCustomTheme.card_radius !== undefined ? `${radius}px` : 'Standard';
+
+    const borderStyleEl = root.getElementById('ct-card_border_style');
+    if (borderStyleEl) borderStyleEl.value = this._draftCustomTheme.card_border_style || 'default';
+
+    const shadowEl = root.getElementById('ct-shadow_strength');
+    if (shadowEl) shadowEl.value = this._draftCustomTheme.shadow_strength || 'default';
+
+    // Step 2: Tile Era (toilet), Images & Opacity
+    const tileEraField = root.getElementById('tile-era-field');
+    const tileEraEl = root.getElementById('tile-era-select');
+    const tileEraFormEl = root.getElementById('ct-tile_era_on_form');
+    if (tileEraField) tileEraField.hidden = theme !== 'toilet';
+    if (tileEraEl && theme === 'toilet') tileEraEl.value = this._draftTileEra || 'all';
+    if (tileEraFormEl && theme === 'toilet') tileEraFormEl.checked = Boolean(this._draftTileEraOnForm);
+
+    const bgFitEl = root.getElementById('ct-bg_image_fit');
+    if (bgFitEl) bgFitEl.value = this._draftCustomTheme.bg_image_fit || 'cover';
+
     for (const imgKey of ['bg_image', 'header_image']) {
       const preview = root.getElementById(`ct-${imgKey}-preview`);
       const removeBtn = root.getElementById(`ct-${imgKey}-remove`);
@@ -741,20 +796,25 @@ class GuestbookAdminPanel extends HTMLElement {
     const previewCard = root.getElementById('wizard-preview-card');
     const previewHeaderImg = root.getElementById('wizard-preview-header-img');
     const previewTitle = root.getElementById('wizard-preview-title');
+    const previewSubtitle = root.getElementById('wizard-preview-subtitle');
     const previewBtn = root.getElementById('wizard-preview-btn');
     if (previewBox && previewCard) {
       const bg = this._draftCustomTheme.bg_color || defaults.bg_color;
       const cardBg = this._draftCustomTheme.card_color || defaults.card_color;
       const accent = this._draftCustomTheme.accent_color || defaults.accent_color;
       const text = this._draftCustomTheme.text_color || defaults.text_color;
+      const muted = this._draftCustomTheme.muted_color || defaults.muted_color;
+      const borderCol = this._draftCustomTheme.border_color || defaults.border_color;
       const font = FONT_PREVIEW_FAMILIES[this._draftCustomTheme.font_style || 'default'] || 'inherit';
+      const bgFit = this._draftCustomTheme.bg_image_fit || 'cover';
 
       previewBox.style.backgroundColor = bg;
       previewBox.style.color = text;
       previewBox.style.fontFamily = font;
       if (typeof this._draftCustomTheme.bg_image === 'string' && VALID_THEME_IMAGE_RE.test(this._draftCustomTheme.bg_image)) {
         previewBox.style.backgroundImage = `url("${this._draftCustomTheme.bg_image}")`;
-        previewBox.style.backgroundSize = 'cover';
+        previewBox.style.backgroundSize = bgFit === 'repeat' ? 'auto' : bgFit;
+        previewBox.style.backgroundRepeat = bgFit === 'repeat' ? 'repeat' : 'no-repeat';
         previewBox.style.backgroundPosition = 'center';
       } else {
         previewBox.style.backgroundImage = 'none';
@@ -763,6 +823,11 @@ class GuestbookAdminPanel extends HTMLElement {
       previewCard.style.backgroundColor = cardBg;
       previewCard.style.opacity = String(op);
       previewCard.style.color = text;
+      previewCard.style.borderRadius = `${radius}px`;
+      const bStyle = this._draftCustomTheme.card_border_style || 'solid';
+      previewCard.style.border = bStyle === 'none' ? '1px solid transparent' : `1.5px ${bStyle === 'default' ? 'solid' : bStyle} ${borderCol}`;
+      const shadowMap = { none: 'none', soft: '0 4px 14px rgba(0,0,0,0.08)', strong: '0 16px 36px rgba(0,0,0,0.28)' };
+      previewCard.style.boxShadow = shadowMap[this._draftCustomTheme.shadow_strength] || '0 4px 14px rgba(0,0,0,0.12)';
 
       if (previewHeaderImg) {
         if (typeof this._draftCustomTheme.header_image === 'string' && VALID_THEME_IMAGE_RE.test(this._draftCustomTheme.header_image)) {
@@ -775,6 +840,9 @@ class GuestbookAdminPanel extends HTMLElement {
       }
       if (previewTitle) {
         previewTitle.textContent = this._getCurrentGuestbook().config.title || `${THEME_LABELS[theme]}-Gästebuch`;
+      }
+      if (previewSubtitle) {
+        previewSubtitle.style.color = muted;
       }
       if (previewBtn) {
         previewBtn.style.backgroundColor = accent;
@@ -1556,6 +1624,29 @@ class GuestbookAdminPanel extends HTMLElement {
           margin-bottom: 14px;
         }
 
+        .preset-row {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          align-items: center;
+          margin-bottom: 6px;
+        }
+
+        .checkbox-row {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          font-size: 0.92rem;
+          cursor: pointer;
+        }
+
+        .checkbox-row input[type="checkbox"] {
+          width: 18px;
+          height: 18px;
+          accent-color: var(--primary-color, #03a9f4);
+          cursor: pointer;
+        }
+
         .wizard-step-pill {
           appearance: none;
           border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.16));
@@ -1966,18 +2057,6 @@ class GuestbookAdminPanel extends HTMLElement {
               <label for="subtitle-input">Untertitel</label>
               <input id="subtitle-input" name="subtitle" type="text" maxlength="200" placeholder="z. B. Hinterlasst uns eine Nachricht!" />
             </div>
-            <div id="tile-era-field" class="field">
-              <label for="tile-era-select">Fliesen-Epoche (Dashboard)</label>
-              <select id="tile-era-select" name="tile_era">
-                <option value="all">Alle (automatisch wechselnd)</option>
-                <option value="plain">Einfacher Hintergrund</option>
-                <option value="1980s">1980er (Bahama-Beige)</option>
-                <option value="1990s">1990er (Weiß &amp; Mint)</option>
-                <option value="2000s">2000er (Glasmosaik)</option>
-                <option value="2010s">2010er (Metro-Fliesen)</option>
-                <option value="2020s">2020er (Salbei-Hexagon)</option>
-              </select>
-            </div>
             <div class="sub-section">
               <div class="sub-header">
                 <h3>Stimmungen</h3>
@@ -2013,12 +2092,19 @@ class GuestbookAdminPanel extends HTMLElement {
             <h2 class="card-title">🎨 Theme-Editor (Wizard)</h2>
           </div>
           <div class="wizard-steps">
-            <button type="button" class="wizard-step-pill active" data-step="1">1. Farben</button>
-            <button type="button" class="wizard-step-pill" data-step="2">2. Bilder</button>
-            <button type="button" class="wizard-step-pill" data-step="3">3. Vorschau</button>
+            <button type="button" class="wizard-step-pill active" data-step="1">1. Farben &amp; Stil</button>
+            <button type="button" class="wizard-step-pill" data-step="2">2. Hintergrund &amp; Bilder</button>
+            <button type="button" class="wizard-step-pill" data-step="3">3. Vorschau &amp; Speichern</button>
           </div>
 
           <div id="wizard-step-1" class="form-grid">
+            <div class="preset-row">
+              <span class="hint" style="margin:0;">Schnell-Vorlagen:</span>
+              <button type="button" class="btn ct-preset-btn" data-preset="default">Standard</button>
+              <button type="button" class="btn ct-preset-btn" data-preset="dark">Dunkel &amp; Edel</button>
+              <button type="button" class="btn ct-preset-btn" data-preset="pastel">Pastell &amp; Sanft</button>
+              <button type="button" class="btn ct-preset-btn" data-preset="neon">Neon Party</button>
+            </div>
             <div class="color-row">
               <label for="ct-bg_color">Hintergrundfarbe</label>
               <input id="ct-bg_color" type="color" />
@@ -2043,6 +2129,18 @@ class GuestbookAdminPanel extends HTMLElement {
               <span id="ct-text_color-val" class="pill">Standard</span>
               <button type="button" class="btn ct-reset-color" data-key="text_color">Zurücksetzen</button>
             </div>
+            <div class="color-row">
+              <label for="ct-muted_color">Sekundärtext-Farbe</label>
+              <input id="ct-muted_color" type="color" />
+              <span id="ct-muted_color-val" class="pill">Standard</span>
+              <button type="button" class="btn ct-reset-color" data-key="muted_color">Zurücksetzen</button>
+            </div>
+            <div class="color-row">
+              <label for="ct-border_color">Rahmenfarbe</label>
+              <input id="ct-border_color" type="color" />
+              <span id="ct-border_color-val" class="pill">Standard</span>
+              <button type="button" class="btn ct-reset-color" data-key="border_color">Zurücksetzen</button>
+            </div>
             <div class="field">
               <label for="ct-font_style">Schriftart</label>
               <select id="ct-font_style">
@@ -2050,14 +2148,63 @@ class GuestbookAdminPanel extends HTMLElement {
                 <option value="sans">Modern (Sans-Serif)</option>
                 <option value="serif">Elegant (Serif)</option>
                 <option value="playful">Verspielt (Playful)</option>
+                <option value="mono">Technisch (Monospace)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ct-card_radius">Karten-Eckenrundung: <strong id="ct-card_radius-val">Standard</strong></label>
+              <input id="ct-card_radius" type="range" min="0" max="32" step="2" value="16" />
+            </div>
+            <div class="field">
+              <label for="ct-card_border_style">Karten-Rahmenstil</label>
+              <select id="ct-card_border_style">
+                <option value="default">Standard (Theme-Vorgabe)</option>
+                <option value="solid">Durchgezogen</option>
+                <option value="dashed">Gestrichelt</option>
+                <option value="none">Ohne Rahmen</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ct-shadow_strength">Karten-Schatten</label>
+              <select id="ct-shadow_strength">
+                <option value="default">Standard (Theme-Vorgabe)</option>
+                <option value="none">Kein Schatten</option>
+                <option value="soft">Dezent</option>
+                <option value="strong">Kräftig</option>
               </select>
             </div>
           </div>
 
           <div id="wizard-step-2" class="form-grid" hidden>
+            <div id="tile-era-field" class="img-upload-box">
+              <div class="field">
+                <label for="tile-era-select">Fliesen-Epoche (Klo-Theme)</label>
+                <select id="tile-era-select" name="tile_era">
+                  <option value="all">Alle (automatisch wechselnd)</option>
+                  <option value="plain">Einfacher Hintergrund</option>
+                  <option value="1980s">1980er (Bahama-Beige)</option>
+                  <option value="1990s">1990er (Weiß &amp; Mint)</option>
+                  <option value="2000s">2000er (Glasmosaik)</option>
+                  <option value="2010s">2010er (Metro-Fliesen)</option>
+                  <option value="2020s">2020er (Salbei-Hexagon)</option>
+                </select>
+              </div>
+              <label class="checkbox-row" for="ct-tile_era_on_form">
+                <input id="ct-tile_era_on_form" type="checkbox" />
+                <span>Fliesen-Hintergrund auch im Formular (<code>/</code>) aktivieren</span>
+              </label>
+            </div>
             <div class="img-upload-box">
               <label for="ct-bg_image-input">Hintergrundbild (optional)</label>
               <input id="ct-bg_image-input" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
+              <div class="field">
+                <label for="ct-bg_image_fit">Hintergrundbild-Darstellung</label>
+                <select id="ct-bg_image_fit">
+                  <option value="cover">Flächendeckend (Cover)</option>
+                  <option value="contain">Komplett sichtbar (Contain)</option>
+                  <option value="repeat">Gekachelt (Repeat)</option>
+                </select>
+              </div>
               <img id="ct-bg_image-preview" class="img-preview-thumb" alt="Hintergrundbild Vorschau" hidden />
               <div>
                 <button id="ct-bg_image-remove" type="button" class="btn btn-danger" hidden>Bild entfernen</button>
@@ -2073,7 +2220,7 @@ class GuestbookAdminPanel extends HTMLElement {
             </div>
             <div class="field">
               <label for="ct-bg_opacity">Karten-Deckkraft (Lesbarkeit): <strong id="ct-bg_opacity-val">95%</strong></label>
-              <input id="ct-bg_opacity" type="range" min="0.65" max="1.0" step="0.05" value="0.95" />
+              <input id="ct-bg_opacity" type="range" min="0.50" max="1.0" step="0.05" value="0.95" />
             </div>
           </div>
 
@@ -2082,7 +2229,7 @@ class GuestbookAdminPanel extends HTMLElement {
               <div id="wizard-preview-card" class="wizard-preview-card">
                 <img id="wizard-preview-header-img" class="wizard-preview-header-img" alt="Logo" hidden />
                 <strong id="wizard-preview-title">Gästebuch</strong>
-                <span>Beispiel-Eintrag: „Super Party und tolle Stimmung!“</span>
+                <span id="wizard-preview-subtitle">Beispiel-Eintrag: „Super Party und tolle Stimmung!“</span>
                 <button id="wizard-preview-btn" type="button" class="wizard-preview-btn">Eintrag absenden</button>
               </div>
             </div>
@@ -2158,7 +2305,20 @@ class GuestbookAdminPanel extends HTMLElement {
     root.getElementById('wizard-prev-btn').addEventListener('click', () => this._setWizardStep(this._wizardStep - 1));
     root.getElementById('wizard-next-btn').addEventListener('click', () => this._setWizardStep(this._wizardStep + 1));
 
-    for (const key of ['bg_color', 'card_color', 'accent_color', 'text_color']) {
+    root.querySelectorAll('.ct-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = THEME_PRESETS[btn.dataset.preset];
+        if (!preset) return;
+        const preservedBg = this._draftCustomTheme.bg_image;
+        const preservedHeader = this._draftCustomTheme.header_image;
+        this._draftCustomTheme = { ...preset.theme };
+        if (preservedBg) this._draftCustomTheme.bg_image = preservedBg;
+        if (preservedHeader) this._draftCustomTheme.header_image = preservedHeader;
+        this._renderThemeWizard();
+      });
+    });
+
+    for (const key of ['bg_color', 'card_color', 'accent_color', 'text_color', 'muted_color', 'border_color']) {
       root.getElementById(`ct-${key}`).addEventListener('input', (e) => {
         this._draftCustomTheme[key] = e.target.value;
         this._renderThemeWizard();
@@ -2172,6 +2332,30 @@ class GuestbookAdminPanel extends HTMLElement {
     });
     root.getElementById('ct-font_style').addEventListener('change', (e) => {
       this._draftCustomTheme.font_style = e.target.value;
+      this._renderThemeWizard();
+    });
+    root.getElementById('ct-card_radius').addEventListener('input', (e) => {
+      this._draftCustomTheme.card_radius = Number(e.target.value);
+      this._renderThemeWizard();
+    });
+    root.getElementById('ct-card_border_style').addEventListener('change', (e) => {
+      this._draftCustomTheme.card_border_style = e.target.value;
+      this._renderThemeWizard();
+    });
+    root.getElementById('ct-shadow_strength').addEventListener('change', (e) => {
+      this._draftCustomTheme.shadow_strength = e.target.value;
+      this._renderThemeWizard();
+    });
+    root.getElementById('tile-era-select').addEventListener('change', (e) => {
+      this._draftTileEra = e.target.value;
+      this._renderThemeWizard();
+    });
+    root.getElementById('ct-tile_era_on_form').addEventListener('change', (e) => {
+      this._draftTileEraOnForm = Boolean(e.target.checked);
+      this._renderThemeWizard();
+    });
+    root.getElementById('ct-bg_image_fit').addEventListener('change', (e) => {
+      this._draftCustomTheme.bg_image_fit = e.target.value;
       this._renderThemeWizard();
     });
     root.getElementById('ct-bg_image-input').addEventListener('change', (e) => {
