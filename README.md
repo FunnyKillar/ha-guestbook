@@ -50,6 +50,13 @@ Ein lokal betriebenes Multi-Gästebuch für Home Assistant (HACS-kompatibel) mit
 ### Manuelle Installation
 Alternativ kannst du den Ordner `custom_components/guestbook` direkt in dein `config/custom_components/`-Verzeichnis kopieren, Home Assistant neu starten und die Integration wie oben beschrieben hinzufügen.
 
+## Datenspeicherung
+
+Alle Konfigurationen und Gästebuch-Einträge werden lokal als SQLite-Datenbanken im Home-Assistant-Konfigurationsverzeichnis unter `config/guestbook/` gespeichert:
+- `config/guestbook/toilet.db`
+- `config/guestbook/wedding.db`
+- `config/guestbook/party.db`
+
 ## Endpunkte
 
 ### Öffentlicher Gäste-Server (`0.0.0.0:<port>` je aktiviertem Gästebuch)
