@@ -48,13 +48,13 @@ DEFAULT_MOOD_GROUPS: dict[str, list[str]] = {
 
 DEFAULT_MOODS: dict[str, list[dict[str, str]]] = {
     "toilet": [
-        {"emoji": "🙂", "label": "Gut"},
-        {"emoji": "😄", "label": "Super"},
+        {"emoji": "😍", "label": "Begeistert"},
+        {"emoji": "😁", "label": "Super"},
+        {"emoji": "😊", "label": "Gut"},
+        {"emoji": "🤔", "label": "Nachdenklich"},
         {"emoji": "😐", "label": "Neutral"},
-        {"emoji": "😊", "label": "Zufrieden"},
-        {"emoji": "☹️", "label": "Unwohl"},
-        {"emoji": "😠", "label": "Genervt"},
-        {"emoji": "😕", "label": "Skeptisch"},
+        {"emoji": "😒", "label": "Genervt"},
+        {"emoji": "😢", "label": "Traurig"},
     ],
     "wedding": [
         {"emoji": "🥂", "label": "Anstoßen"},

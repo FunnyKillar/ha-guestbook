@@ -13,13 +13,13 @@
       submitLabel: 'Abziehen & Verewigen 🚽',
       moodGroups: ['Vor dem Kacken', 'Nach dem Kacken'],
       moods: [
-        { emoji: '🙂', label: 'Gut' },
-        { emoji: '😄', label: 'Super' },
+        { emoji: '😍', label: 'Begeistert' },
+        { emoji: '😁', label: 'Super' },
+        { emoji: '😊', label: 'Gut' },
+        { emoji: '🤔', label: 'Nachdenklich' },
         { emoji: '😐', label: 'Neutral' },
-        { emoji: '😊', label: 'Zufrieden' },
-        { emoji: '☹️', label: 'Unwohl' },
-        { emoji: '😠', label: 'Genervt' },
-        { emoji: '😕', label: 'Skeptisch' }
+        { emoji: '😒', label: 'Genervt' },
+        { emoji: '😢', label: 'Traurig' }
       ],
       extraFields: [
         {
@@ -332,6 +332,7 @@
           btn.className = 'mood-face-btn';
           btn.setAttribute('role', 'radio');
           btn.setAttribute('aria-checked', isChecked ? 'true' : 'false');
+          btn.setAttribute('aria-label', item.label);
           btn.title = item.label;
 
           var emojiSpan = document.createElement('span');
