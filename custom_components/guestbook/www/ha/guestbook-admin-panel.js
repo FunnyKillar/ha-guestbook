@@ -65,6 +65,7 @@ class GuestbookAdminPanel extends HTMLElement {
     this._error = '';
     this._statusMessage = '';
     this._selectedTheme = 'toilet';
+    this._selectedSection = 'access';
     this._guestbooks = createEmptyGuestbooks();
     this._draftMoods = [];
     this._draftExtraFields = [];
@@ -399,8 +400,36 @@ class GuestbookAdminPanel extends HTMLElement {
     return `http://${host}:${port}${path}`;
   }
 
+  _selectSection(section) {
+    if (!['access', 'entries', 'settings', 'design'].includes(section)) return;
+    if (section === this._selectedSection) return;
+    this._selectedSection = section;
+    this._renderSectionTabs();
+  }
+
+  _renderSectionTabs() {
+    const root = this.shadowRoot;
+    const gb = this._getCurrentGuestbook();
+    const entriesCount = gb.count ?? gb.entries.length;
+    const countEl = root.getElementById('tab-entries-count');
+    if (countEl) {
+      countEl.textContent = String(entriesCount);
+    }
+
+    root.querySelectorAll('.sub-tab-btn').forEach((btn) => {
+      const isActive = btn.dataset.section === this._selectedSection;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    });
+
+    root.querySelectorAll('section[data-section-tab]').forEach((sec) => {
+      sec.hidden = sec.dataset.sectionTab !== this._selectedSection;
+    });
+  }
+
   _renderAll() {
     this._renderTabs();
+    this._renderSectionTabs();
     this._renderGuestAccess();
     this._syncForm();
     this._renderEntries();
@@ -1244,6 +1273,45 @@ class GuestbookAdminPanel extends HTMLElement {
           box-shadow: 0 0 0 1px var(--primary-color, #03a9f4);
         }
 
+        .sub-tabs {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          border-bottom: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+          padding-bottom: 10px;
+        }
+
+        .sub-tab-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 8px 14px;
+          border-radius: 8px;
+          border: 1px solid transparent;
+          background: transparent;
+          color: var(--secondary-text-color, #727272);
+          font: inherit;
+          font-weight: 600;
+          font-size: 0.92rem;
+          cursor: pointer;
+          transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .sub-tab-btn:hover {
+          background: var(--secondary-background-color, rgba(127, 127, 127, 0.1));
+          color: var(--primary-text-color, #212121);
+        }
+
+        .sub-tab-btn.active {
+          background: var(--primary-color, #03a9f4);
+          color: #ffffff;
+        }
+
+        .sub-tab-btn.active .tab-count {
+          background: rgba(255, 255, 255, 0.24);
+          color: #ffffff;
+        }
+
         .tab-status, .status-pill {
           display: inline-flex;
           align-items: center;
@@ -1841,7 +1909,17 @@ class GuestbookAdminPanel extends HTMLElement {
 
         <nav id="theme-tabs" class="tabs" aria-label="Gästebuch-Designs"></nav>
 
-        <section class="card">
+        <nav id="section-tabs" class="sub-tabs" role="tablist" aria-label="Bereiche">
+          <button type="button" class="sub-tab-btn active" role="tab" aria-selected="true" data-section="access">🔗 Zugang</button>
+          <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" data-section="entries">
+            📝 Einträge
+            <span id="tab-entries-count" class="tab-count">0</span>
+          </button>
+          <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" data-section="settings">⚙️ Einstellungen</button>
+          <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" data-section="design">🎨 Theme-Editor</button>
+        </nav>
+
+        <section class="card" data-section-tab="access">
           <div class="card-header">
             <h2 class="card-title">
               Gäste-Zugang (lokales WLAN)
@@ -1871,7 +1949,7 @@ class GuestbookAdminPanel extends HTMLElement {
           <p id="disabled-hint" class="hint" hidden>Dieses Gästebuch ist derzeit deaktiviert. Vorhandene Einträge bleiben gespeichert.</p>
         </section>
 
-        <section class="card">
+        <section class="card" data-section-tab="settings" hidden>
           <div class="card-header">
             <h2 class="card-title">Einstellungen</h2>
           </div>
@@ -1930,7 +2008,7 @@ class GuestbookAdminPanel extends HTMLElement {
           </form>
         </section>
 
-        <section class="card">
+        <section class="card" data-section-tab="design" hidden>
           <div class="card-header">
             <h2 class="card-title">🎨 Theme-Editor (Wizard)</h2>
           </div>
@@ -2020,7 +2098,7 @@ class GuestbookAdminPanel extends HTMLElement {
           </div>
         </section>
 
-        <section class="card">
+        <section class="card" data-section-tab="entries" hidden>
           <div class="card-header">
             <h2 class="card-title">
               Einträge verwalten
@@ -2046,6 +2124,9 @@ class GuestbookAdminPanel extends HTMLElement {
       </div>
     `;
 
+    root.querySelectorAll('.sub-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => this._selectSection(btn.dataset.section));
+    });
     root.getElementById('refresh-btn').addEventListener('click', () => this._loadState());
     root.getElementById('toggle-enabled-btn').addEventListener('click', () => this._toggleEnabled());
     root.getElementById('copy-url-btn').addEventListener('click', () => this._copyUrl('', 'Gäste-URL kopiert.'));
