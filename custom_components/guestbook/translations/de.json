@@ -1,0 +1,19 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Gästebuch einrichten",
+        "description": "Aktiviere dein erstes Gästebuch-Theme und wähle den lokalen Port (60000–65535). Weitere Themes lassen sich jederzeit im Admin-Panel aktivieren.",
+        "data": {
+          "theme": "Zuerst aktiviertes Theme",
+          "port": "Port (60000–65535)",
+          "title": "Titel",
+          "subtitle": "Untertitel"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Das Gästebuch ist bereits eingerichtet."
+    }
+  }
+}

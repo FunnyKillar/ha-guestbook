@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="toilet">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gästebuch – Fotowand</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="dashboard-body">
+  <div id="bg-decor" class="bg-decor"></div>
+
+  <div class="dashboard-shell">
+    <header class="dashboard-hero">
+      <div class="dashboard-title-group">
+        <span id="theme-badge" class="theme-badge">🧻 Örtliches Gästebuch</span>
+        <h1 id="gb-title">Gästebuch</h1>
+        <p id="gb-subtitle" class="subtitle">Schön, dass du da bist!</p>
+      </div>
+      <div class="dashboard-meta">
+        <button type="button" id="tile-era-btn" class="btn-ghost" hidden title="Fliesen-Stil wechseln">🧱 80er</button>
+        <span id="entries-count" class="count-badge">0 Einträge</span>
+        <a href="./" class="btn-ghost dashboard-link">✍️ Zum Formular</a>
+      </div>
+    </header>
+
+    <main>
+      <div id="wall-empty" class="entries-empty">
+        Noch keine Einträge vorhanden.
+      </div>
+      <div id="photo-wall" class="photo-wall" aria-live="polite"></div>
+    </main>
+  </div>
+
+  <script src="toilet-comics.js" defer></script>
+  <script src="dashboard.js" defer></script>
+</body>
+</html>

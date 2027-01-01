@@ -1,0 +1,19 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Guestbook Setup",
+        "description": "Enable your first Guestbook theme and choose its local port (60000-65535). Other themes can be enabled anytime in the Guestbook admin panel.",
+        "data": {
+          "theme": "Initial Enabled Theme",
+          "port": "Port (60000-65535)",
+          "title": "Title",
+          "subtitle": "Subtitle"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Guestbook is already configured."
+    }
+  }
+}

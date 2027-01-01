@@ -1,0 +1,826 @@
+/* Base tokens & reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: var(--font-sans);
+  --bg: #f6f3eb;
+  --surface: #ffffff;
+  --surface-alt: #f2ede2;
+  --text: #222222;
+  --text-muted: #5c5a54;
+  --border: #dcd4c4;
+  --accent: #2a7b76;
+  --accent-contrast: #ffffff;
+  --accent-soft: rgba(42, 123, 118, 0.12);
+  --danger: #b9382c;
+  --success: #246b45;
+  --radius: 14px;
+  --shadow: 0 8px 24px rgba(30, 28, 22, 0.08);
+}
+
+/* =========================================================
+   THEME 1: TOILET (Warm tile & bathroom paper aesthetic)
+   ========================================================= */
+:root[data-theme="toilet"] {
+  --bg: #f4efe4;
+  --surface: #fffdf8;
+  --surface-alt: #f3ecdc;
+  --text: #26231e;
+  --text-muted: #665f53;
+  --border: #d8ceb9;
+  --accent: #1f7a74;
+  --accent-contrast: #ffffff;
+  --accent-soft: rgba(31, 122, 116, 0.13);
+  --radius: 12px;
+  --shadow: 0 6px 20px rgba(45, 38, 24, 0.09);
+}
+
+:root[data-theme="toilet"] body {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(to right, rgba(160, 148, 125, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(160, 148, 125, 0.14) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+:root[data-theme="toilet"] .bg-decor {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  perspective: 700px;
+  pointer-events: none;
+}
+
+.toilet-mascot {
+  pointer-events: auto;
+  display: block;
+  cursor: pointer;
+  user-select: none;
+}
+
+.toilet-comic-layer {
+  width: 84px;
+  height: 84px;
+  opacity: 1;
+  transform-style: preserve-3d;
+  filter: drop-shadow(0 10px 14px rgba(32, 26, 18, 0.26));
+  animation: mascot-float-3d 4.2s ease-in-out infinite;
+  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+}
+
+.toilet-comic-layer.is-fading {
+  opacity: 0;
+  transform: rotateY(90deg) scale(0.8);
+}
+
+.toilet-comic-layer svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@media (min-width: 860px) {
+  .toilet-comic-layer {
+    width: 124px;
+    height: 124px;
+  }
+}
+
+@keyframes mascot-float-3d {
+  0%,
+  100% {
+    transform: translateY(0px) rotateY(-8deg) rotateX(4deg);
+  }
+  50% {
+    transform: translateY(-7px) rotateY(8deg) rotateX(-4deg);
+  }
+}
+
+:root[data-theme="toilet"] .card {
+  background: rgba(255, 253, 248, 0.94);
+  border-style: dashed;
+  border-width: 2px;
+}
+
+/* =========================================================
+   THEME 2: WEDDING (Warm cream, sage & muted gold)
+   ========================================================= */
+:root[data-theme="wedding"] {
+  --font-display: Georgia, "Times New Roman", Times, serif;
+  --bg: #faf6f0;
+  --surface: #ffffff;
+  --surface-alt: #f4efe6;
+  --text: #2c2c28;
+  --text-muted: #6b685f;
+  --border: #d9cfb8;
+  --accent: #5b755d;
+  --accent-contrast: #ffffff;
+  --accent-soft: rgba(197, 160, 89, 0.18);
+  --radius: 18px;
+  --shadow: 0 10px 30px rgba(72, 62, 42, 0.07);
+}
+
+:root[data-theme="wedding"] body {
+  background:
+    radial-gradient(circle at 15% 10%, rgba(197, 160, 89, 0.14), transparent 45%),
+    radial-gradient(circle at 85% 90%, rgba(91, 117, 93, 0.12), transparent 45%),
+    var(--bg);
+}
+
+:root[data-theme="wedding"] .theme-badge {
+  border: 1px solid #c5a059;
+  background: #fbf7ed;
+  color: #6f5525;
+}
+
+:root[data-theme="wedding"] .card {
+  border: 1px solid #dfd3ba;
+}
+
+/* =========================================================
+   THEME 3: PARTY (Vibrant gradients & confetti accents)
+   ========================================================= */
+:root[data-theme="party"] {
+  --bg: #160f29;
+  --surface: #221840;
+  --surface-alt: #2d2054;
+  --text: #f9f7ff;
+  --text-muted: #c8bfe6;
+  --border: #4a377d;
+  --accent: #ff3d8b;
+  --accent-contrast: #ffffff;
+  --accent-soft: rgba(0, 194, 255, 0.18);
+  --danger: #ff6b7a;
+  --success: #39e59c;
+  --radius: 18px;
+  --shadow: 0 12px 32px rgba(8, 3, 22, 0.45);
+}
+
+:root[data-theme="party"] body {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 61, 139, 0.28) 0%, transparent 38%),
+    radial-gradient(circle at 88% 14%, rgba(0, 194, 255, 0.26) 0%, transparent 36%),
+    radial-gradient(circle at 75% 85%, rgba(255, 184, 0, 0.2) 0%, transparent 40%),
+    var(--bg);
+}
+
+:root[data-theme="party"] .bg-decor {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(#ff3d8b 2px, transparent 2.5px),
+    radial-gradient(#00c2ff 2px, transparent 2.5px),
+    radial-gradient(#ffb800 2px, transparent 2.5px);
+  background-size: 90px 90px, 130px 130px, 110px 110px;
+  background-position: 0 0, 40px 60px, 70px 20px;
+  opacity: 0.28;
+}
+
+:root[data-theme="party"] .btn-primary {
+  background: linear-gradient(135deg, #ff3d8b, #ff7a00);
+}
+
+:root[data-theme="party"] .theme-badge {
+  background: linear-gradient(135deg, rgba(255, 61, 139, 0.28), rgba(0, 194, 255, 0.28));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+/* =========================================================
+   LAYOUT & COMPONENTS
+   ========================================================= */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--font-sans);
+  color: var(--text);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page-shell {
+  position: relative;
+  z-index: 1;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 7.5rem;
+}
+
+.hero {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.theme-badge {
+  display: inline-block;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin-bottom: 0.5rem;
+}
+
+.hero h1 {
+  margin: 0.2rem 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  line-height: 1.18;
+}
+
+.subtitle {
+  margin: 0 auto;
+  max-width: 60ch;
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (min-width: 860px) {
+  .page-shell {
+    padding: 2rem 1.5rem 5rem;
+  }
+  .layout {
+    grid-template-columns: minmax(340px, 430px) 1fr;
+    gap: 1.5rem;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.25rem;
+}
+
+.card-title {
+  margin: 0 0 1rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+/* Form */
+.field {
+  margin-bottom: 1rem;
+}
+
+.field label,
+.field-label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.92rem;
+  margin-bottom: 0.35rem;
+}
+
+.label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.label-row label {
+  margin-bottom: 0;
+}
+
+.req {
+  color: var(--danger);
+}
+
+.opt {
+  font-weight: 400;
+  color: var(--text-muted);
+  font-size: 0.85em;
+}
+
+.char-count {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+input[type="text"],
+select,
+textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem 0.8rem;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--text);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 104px;
+}
+
+input[type="text"]:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.extra-fields {
+  display: grid;
+  gap: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.extra-fields:empty {
+  display: none;
+}
+
+/* Radio pill choices for extra fields */
+.radio-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.pill-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0.45rem 0.8rem;
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.pill-option input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.pill-option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+
+.pill-option:has(input:focus-visible) {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Mood selector */
+.mood-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.mood-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.45rem 0.8rem;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text);
+  background: var(--surface-alt);
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.mood-emoji {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.mood-btn:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.mood-btn[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 700;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Drawing pad */
+.pad-wrap {
+  background: #ffffff;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+#drawing-pad {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* Buttons */
+.btn-primary {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.75rem 1.2rem;
+  font: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--accent-contrast);
+  background: var(--accent);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-ghost {
+  min-height: 36px;
+  padding: 0.3rem 0.7rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.btn-ghost:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+/* Status feedback */
+.form-status {
+  min-height: 1.25rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.form-status.is-error {
+  color: var(--danger);
+}
+
+.form-status.is-success {
+  color: var(--success);
+}
+
+/* Entries list */
+.entries-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.entries-header .card-title {
+  margin: 0;
+}
+
+.entries-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.entries-empty {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--text-muted);
+  background: var(--surface-alt);
+  border-radius: 10px;
+}
+
+.entries-empty[hidden] {
+  display: none;
+}
+
+.entries-list {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.entry-item {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.95rem 1rem;
+}
+
+.entry-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.entry-author-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.entry-mood {
+  font-size: 1.25rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.entry-author {
+  font-weight: 700;
+  font-size: 1rem;
+  word-break: break-word;
+}
+
+.entry-time {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.entry-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.55rem;
+}
+
+.entry-tag {
+  display: inline-block;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.entry-message {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.entry-drawing {
+  display: block;
+  max-width: 100%;
+  max-height: 180px;
+  margin-top: 0.7rem;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+/* =========================================================
+   PHOTO-WALL DASHBOARD (/Dashboard)
+   ========================================================= */
+.dashboard-shell {
+  position: relative;
+  z-index: 1;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 7.5rem;
+}
+
+.dashboard-hero {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.dashboard-title-group h1 {
+  margin: 0.25rem 0 0.2rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+  line-height: 1.15;
+}
+
+.dashboard-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.dashboard-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.photo-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.polaroid-card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem 1rem 1.2rem;
+  box-shadow: var(--shadow);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.polaroid-card[data-tilt="0"] {
+  transform: rotate(-1.1deg);
+}
+
+.polaroid-card[data-tilt="1"] {
+  transform: rotate(0.9deg);
+}
+
+.polaroid-card[data-tilt="2"] {
+  transform: rotate(-0.5deg);
+}
+
+.polaroid-card[data-tilt="3"] {
+  transform: rotate(1.2deg);
+}
+
+.polaroid-card:hover {
+  transform: rotate(0deg) translateY(-3px);
+  z-index: 2;
+}
+
+.polaroid-pin {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+}
+
+.polaroid-frame {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.4rem;
+  margin-bottom: 0.85rem;
+}
+
+.polaroid-drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+}
+
+.polaroid-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.polaroid-message {
+  margin: 0 0 0.7rem;
+  font-size: 1rem;
+  line-height: 1.48;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* =========================================================
+   ROTATING BATHROOM TILE ERAS (/Dashboard, theme === toilet)
+   ========================================================= */
+:root[data-theme="toilet"] body.dashboard-body {
+  transition: background-color 0.5s ease;
+}
+
+:root[data-theme="toilet"] .dashboard-hero {
+  background: rgba(255, 253, 248, 0.92);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  box-shadow: var(--shadow);
+}
+
+:root[data-theme="toilet"] .polaroid-card {
+  background: rgba(255, 253, 248, 0.97);
+}
+
+/* 1980s: Bahama-Beige retro square tiles with dark grout & 80s accent */
+:root[data-theme="toilet"] body.dashboard-body[data-tile-era="1980s"] {
+  background-color: #dfd0b4;
+  background-image:
+    linear-gradient(to right, #7a6752 2px, transparent 2px),
+    linear-gradient(to bottom, #7a6752 2px, transparent 2px),
+    linear-gradient(135deg, rgba(168, 120, 74, 0.14) 25%, transparent 25%);
+  background-size: 48px 48px, 48px 48px, 96px 96px;
+}
+
+/* 1990s: White & mint pastel diagonal tile pattern */
+:root[data-theme="toilet"] body.dashboard-body[data-tile-era="1990s"] {
+  background-color: #f4faf8;
+  background-image:
+    linear-gradient(45deg, #bfe3d7 25%, transparent 25%, transparent 75%, #bfe3d7 75%),
+    linear-gradient(45deg, #bfe3d7 25%, transparent 25%, transparent 75%, #bfe3d7 75%);
+  background-position: 0 0, 26px 26px;
+  background-size: 52px 52px;
+}
+
+/* 2000s: Blue/turquoise glass mosaic tiles */
+:root[data-theme="toilet"] body.dashboard-body[data-tile-era="2000s"] {
+  background-color: #cbeaf6;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.85) 2px, transparent 2px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.85) 2px, transparent 2px),
+    linear-gradient(135deg, rgba(14, 165, 233, 0.35) 25%, rgba(20, 184, 166, 0.32) 50%, rgba(56, 189, 248, 0.38) 75%);
+  background-size: 22px 22px, 22px 22px, 66px 66px;
+}
+
+/* 2010s: Classic white Metro / Subway tiles with grey grout */
+:root[data-theme="toilet"] body.dashboard-body[data-tile-era="2010s"] {
+  background-color: #f7f8fa;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='48' viewBox='0 0 96 48'%3E%3Crect width='96' height='48' fill='%23f8fafc'/%3E%3Cpath d='M0 0h96M0 24h96M48 0v24M0 24v24M96 24v24' stroke='%239ca3af' stroke-width='2'/%3E%3C/svg%3E");
+  background-size: 96px 48px;
+}
+
+/* 2020s: Modern sage/stone geometric hexagon tiles */
+:root[data-theme="toilet"] body.dashboard-body[data-tile-era="2020s"] {
+  background-color: #e4e6df;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cg fill='none' stroke='%23aeb6aa' stroke-width='2'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66z' fill='%23d7dfd3'/%3E%3Cpath d='M28 100L0 84V50l28 16 28-16v34L28 100z' fill='%23ebe9e2'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 56px 100px;
+}
