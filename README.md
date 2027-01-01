@@ -17,6 +17,19 @@ Ein schlankes, lokal betriebenes Multi-Gästebuch für Home Assistant (HACS-komp
   - `sensor.guestbook_party_entries`
   - `custom:guestbook-card` zeigt die letzten Einträge (inkl. Zeichnungs-Lightbox) im Dashboard an.
 
+## Screenshots
+
+### Gäste-Formular & Einträge
+![Gäste-Formular und Einträge](docs/screenshots/guest-form.png)
+
+### Fotowand-Dashboard (`/Dashboard`)
+![Fotowand-Dashboard](docs/screenshots/dashboard.png)
+
+### Home Assistant Admin-Panel
+![Home Assistant Admin-Panel – Zugang und Einstellungen](docs/screenshots/admin-panel.png)
+
+![Home Assistant Admin-Panel – Formular-Felder](docs/screenshots/admin-fields.png)
+
 ## Installation (HACS)
 
 1. Dieses Repository in HACS als benutzerdefiniertes Repository (Kategorie **Integration**) hinzufügen oder `custom_components/guestbook` in dein `config/custom_components/`-Verzeichnis kopieren.
