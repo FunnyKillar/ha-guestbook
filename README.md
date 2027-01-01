@@ -1,73 +1,75 @@
-# Elektronisches Gästebuch für Home Assistant
+**🇬🇧 English** | [🇩🇪 Deutsch](README_de.md)
 
-Ein lokal betriebenes Multi-Gästebuch für Home Assistant (HACS-kompatibel) mit drei unabhängigen Gästebüchern (`toilet`, `wedding`, `party`) — jedes mit eigener SQLite-Datenbank, eigenem Port im Bereich `60000–65535`, eigenem Aktivierungs-Schalter und Reset-Funktion.
+# Electronic Guestbook for Home Assistant
+
+A locally hosted multi-guestbook for Home Assistant (HACS-compatible) featuring three independent guestbooks (`toilet`, `wedding`, `party`) — each with its own SQLite database, dedicated port in the `60000–65535` range, enable/disable toggle, and reset function.
 
 ## Features
 
-- **Drei unabhängige Gästebücher (Standard-Ports `60001`–`60003`):**
-  - `toilet` (Standard-Port `60001`) — Klo / WC (augenzwinkernd, inkl. zweispaltiger Stimmungs-Auswahl *Vor dem Kacken* / *Nach dem Kacken*, 6 Bewertungszeilen 1–5, Sitzungsdauer, Akustik, Songwunsch & rotierendem 3D-Comic-Maskottchen)
-  - `wedding` (Standard-Port `60002`) — Hochzeit (leger-elegant, inkl. Tischnummer & Wunsch fürs Brautpaar)
-  - `party` (Standard-Port `60003`) — Party (bunt & feierlich, inkl. Songwunsch & Drink-Level)
-- **Öffentliche Gäste-Webseiten (`0.0.0.0:<port>`):** Ohne Home-Assistant-Login im lokalen WLAN aufrufbar, responsiv für Smartphone, Tablet und Kiosk. Relative API-Aufrufe — funktioniert problemlos mit lokalen DNS-Umschreibungen (Pi-hole, AdGuard, Reverse Proxy).
-- **Fotowand-Dashboard (`/Dashboard`):** Read-only Polaroid-Ansicht mit Auto-Refresh (10s) für Tablet/TV/Kiosk – im `toilet`-Design mit 5 wählbaren oder automatisch wechselnden Badezimmer-Fliesen-Epochen (1980er–2020er), die optional auch im Formular (`/`) aktiviert werden können.
-- **Zeichnen & Stimmungen:** Optionales HTML5-Canvas-Zeichenpad im 4:3-Format (PNG-Data-URL, max. 200 KB) und frei konfigurierbare Stimmungen & Fragen.
-- **Aufgeräumtes Home Assistant Admin-Panel (4 Tabs):** Direkt in der Seitenleiste (**Gästebuch**), geschützt durch die reguläre HA-Authentifizierung:
-  - **🔗 Zugang:** Gästebuch aktivieren/deaktivieren (Einträge bleiben erhalten), Links zu Formular & Dashboard direkt kopieren.
-  - **📝 Einträge:** Einträge moderieren/löschen, als JSON exportieren, zurücksetzen sowie **Druck-Funktion** (komplettes Dashboard oder jede Karte einzeln im Polaroid-Format in **A3 / A4 / A5**, **Hochkant / Querformat**).
-  - **⚙️ Einstellungen:** Port (`60000–65535`), Titel, Untertitel sowie Stimmungen, Stimmungs-Gruppen und Formular-Felder per Drag-&-Drop (`⋮⋮`) oder `↑`/`↓`-Buttons sortieren und anpassen.
-  - **🎨 Theme-Editor (Wizard):** 3-stufiger Editor mit Schnell-Vorlagen (*Standard*, *Dunkel & Edel*, *Pastell & Sanft*, *Neon Party*), 6 Farben, Schriftart (inkl. *Monospace*), Eckenrundung, Rahmenstil, Schatten, Hintergrund-/Header-Bildupload, Fliesen-Epoche und Live-Vorschau.
-- **Drei Sensoren & Lovelace-Karte:**
+- **Three independent guestbooks (default ports `60001`–`60003`):**
+  - `toilet` (default port `60001`) — Bathroom / WC (tongue-in-cheek, including a two-row before/after mood selector, 6 rating rows 1–5, session duration, acoustics, song request & rotating 3D comic mascot)
+  - `wedding` (default port `60002`) — Wedding (casual-elegant, including table number & wishes for the couple)
+  - `party` (default port `60003`) — Party (colorful & festive, including song request & drink level)
+- **Public guest web pages (`0.0.0.0:<port>`):** Accessible on your local Wi-Fi without a Home Assistant login, responsive for smartphones, tablets, and kiosks. Uses relative API calls — works seamlessly with local DNS rewrites (Pi-hole, AdGuard, reverse proxy).
+- **Photo Wall Dashboard (`/Dashboard`):** Read-only Polaroid view with auto-refresh (10s) for tablets/TVs/kiosks — in the `toilet` theme with 5 selectable or auto-rotating bathroom tile eras (1980s–2020s), optionally also enabled on the form page (`/`).
+- **Drawing & Moods:** Optional 4:3 HTML5 canvas drawing pad (PNG data URL, max 200 KB) and freely configurable moods & custom form fields.
+- **Clean Home Assistant Admin Panel (4 Tabs):** Integrated directly into the sidebar (**Gästebuch** / Guestbook), protected by standard Home Assistant authentication:
+  - **🔗 Access (`Zugang`):** Enable/disable each guestbook (entries are preserved), copy links to the form & dashboard directly.
+  - **📝 Entries (`Einträge`):** Moderate/delete entries, export as JSON, reset all entries, plus a **Print function** (full dashboard or individual Polaroid cards in **A3 / A4 / A5**, **Portrait / Landscape**).
+  - **⚙️ Settings (`Einstellungen`):** Configure port (`60000–65535`), title, subtitle, and reorder or edit moods, mood groups, and form fields via drag & drop (`⋮⋮`) or `↑`/`↓` buttons.
+  - **🎨 Theme Editor (Wizard):** 3-step editor with quick presets (*Standard*, *Dunkel & Edel*, *Pastell & Sanft*, *Neon Party*), 6 colors, font family (including *Monospace*), border radius, border style, shadow intensity, background/header image upload, tile era, and live preview.
+- **Three Sensors & Lovelace Card:**
   - `sensor.guestbook_toilet_entries`
   - `sensor.guestbook_wedding_entries`
   - `sensor.guestbook_party_entries`
-  - `custom:guestbook-card` zeigt die letzten Einträge (inkl. Zeichnungs-Lightbox) im Dashboard an.
+  - `custom:guestbook-card` displays the latest entries (including a drawing lightbox) on your Home Assistant dashboard.
 
 ## Screenshots
 
-### Gäste-Formular & Einträge
-![Gäste-Formular und Einträge](docs/screenshots/guest-form.png)
+### Guest Form & Entries
+![Guest Form and Entries](docs/screenshots/guest-form.png)
 
-### Fotowand-Dashboard (`/Dashboard`)
-![Fotowand-Dashboard](docs/screenshots/dashboard.png)
+### Photo Wall Dashboard (`/Dashboard`)
+![Photo Wall Dashboard](docs/screenshots/dashboard.png)
 
-### Home Assistant Admin-Panel
-![Home Assistant Admin-Panel – Zugang und Tabs](docs/screenshots/admin-panel.png)
+### Home Assistant Admin Panel
+![Home Assistant Admin Panel – Access and Tabs](docs/screenshots/admin-panel.png)
 
-![Home Assistant Admin-Panel – Theme-Editor](docs/screenshots/admin-theme-editor.png)
+![Home Assistant Admin Panel – Theme Editor](docs/screenshots/admin-theme-editor.png)
 
-![Home Assistant Admin-Panel – Formular-Felder](docs/screenshots/admin-fields.png)
+![Home Assistant Admin Panel – Form Fields](docs/screenshots/admin-fields.png)
 
 ## Installation (HACS / Marketplace)
 
-### Über HACS (empfohlen)
-1. Öffne in Home Assistant **HACS**.
-2. Klicke oben rechts auf das Menü (**⋮**) → **Benutzerdefinierte Repositories**.
-3. Füge als **Repository** `https://github.com/FunnyKillar/ha-guestbook` ein, wähle als **Typ / Kategorie** **Integration** und klicke auf **Hinzufügen**.
-4. Suche anschließend in HACS nach **Gästebuch**, öffne den Eintrag und klicke auf **Herunterladen**.
-5. Starte **Home Assistant neu**.
-6. Gehe zu **Einstellungen → Geräte & Dienste → Integration hinzufügen**, suche nach **Gästebuch** und lege Start-Theme (z. B. `toilet`), Port (`60000–65535`, Standard `60001`), Titel und Untertitel fest. Die anderen beiden Themes starten deaktiviert und können jederzeit im Admin-Panel aktiviert werden.
+### Via HACS (recommended)
+1. Open **HACS** in Home Assistant.
+2. Click the top-right menu (**⋮**) → **Custom repositories**.
+3. Add `https://github.com/FunnyKillar/ha-guestbook` as **Repository**, select **Integration** as **Category**, and click **Add**.
+4. Search for **Gästebuch** in HACS, open the entry, and click **Download**.
+5. **Restart Home Assistant**.
+6. Go to **Settings → Devices & Services → Add Integration**, search for **Gästebuch**, and set your initial theme (e.g. `toilet`), port (`60000–65535`, default `60001`), title, and subtitle. The other two themes start disabled and can be enabled anytime in the admin panel.
 
-### Manuelle Installation
-Alternativ kannst du den Ordner `custom_components/guestbook` direkt in dein `config/custom_components/`-Verzeichnis kopieren, Home Assistant neu starten und die Integration wie oben beschrieben hinzufügen.
+### Manual Installation
+Alternatively, copy the `custom_components/guestbook` folder directly into your `config/custom_components/` directory, restart Home Assistant, and add the integration as described above.
 
-## Datenspeicherung
+## Data Storage
 
-Alle Konfigurationen und Gästebuch-Einträge werden lokal als SQLite-Datenbanken im Home-Assistant-Konfigurationsverzeichnis unter `config/guestbook/` gespeichert:
+All configurations and guestbook entries are stored locally as SQLite databases inside your Home Assistant configuration directory under `config/guestbook/`:
 - `config/guestbook/toilet.db`
 - `config/guestbook/wedding.db`
 - `config/guestbook/party.db`
 
-## Endpunkte
+## Endpoints
 
-### Öffentlicher Gäste-Server (`0.0.0.0:<port>` je aktiviertem Gästebuch)
-- `GET /` — Gäste-Webseite (`www/guest/`)
-- `GET /Dashboard` (oder `/dashboard`) — Read-only Fotowand-Dashboard
-- `GET /api/config` — Aktive Konfiguration (`title`, `subtitle`, `theme`, `tile_era`, `tile_era_on_form`, `moods`, `mood_groups`, `extra_fields`, `custom_theme`)
-- `GET /api/entries?limit=50` — Neueste Einträge
-- `POST /api/entries` — Neuen Eintrag speichern (`201`)
+### Public Guest Server (`0.0.0.0:<port>` per enabled guestbook)
+- `GET /` — Guest web page (`www/guest/`)
+- `GET /Dashboard` (or `/dashboard`) — Read-only Photo Wall Dashboard
+- `GET /api/config` — Active configuration (`title`, `subtitle`, `theme`, `tile_era`, `tile_era_on_form`, `moods`, `mood_groups`, `extra_fields`, `custom_theme`)
+- `GET /api/entries?limit=50` — Latest entries
+- `POST /api/entries` — Save a new entry (`201`)
 
-### Home Assistant Admin-API (authentifiziert)
-- `GET /api/guestbook_admin/state` — Zustand aller drei Gästebücher (`guestbooks`)
-- `POST /api/guestbook_admin/config` — `theme`, `enabled`, `port`, `title`, `subtitle`, `tile_era`, `tile_era_on_form`, `moods`, `mood_groups`, `extra_fields`, `custom_theme` aktualisieren
-- `DELETE /api/guestbook_admin/entries/{theme}/{entry_id}` — Einzelnen Eintrag löschen
-- `POST /api/guestbook_admin/reset/{theme}` — Alle Einträge eines Themes löschen
+### Home Assistant Admin API (authenticated)
+- `GET /api/guestbook_admin/state` — State of all three guestbooks (`guestbooks`)
+- `POST /api/guestbook_admin/config` — Update `theme`, `enabled`, `port`, `title`, `subtitle`, `tile_era`, `tile_era_on_form`, `moods`, `mood_groups`, `extra_fields`, `custom_theme`
+- `DELETE /api/guestbook_admin/entries/{theme}/{entry_id}` — Delete a single entry
+- `POST /api/guestbook_admin/reset/{theme}` — Delete all entries for a theme
