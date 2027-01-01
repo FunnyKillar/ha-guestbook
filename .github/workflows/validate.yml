@@ -24,4 +24,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Hassfest Validation
-        uses: home-assistant/actions/hassfest@main
+        uses: home-assistant/actions/hassfest@master
