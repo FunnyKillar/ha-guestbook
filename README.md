@@ -26,7 +26,9 @@ Ein schlankes, lokal betriebenes Multi-Gästebuch für Home Assistant (HACS-komp
 ![Fotowand-Dashboard](docs/screenshots/dashboard.png)
 
 ### Home Assistant Admin-Panel
-![Home Assistant Admin-Panel – Zugang und Einstellungen](docs/screenshots/admin-panel.png)
+![Home Assistant Admin-Panel – Zugang und Tabs](docs/screenshots/admin-panel.png)
+
+![Home Assistant Admin-Panel – Theme-Editor](docs/screenshots/admin-theme-editor.png)
 
 ![Home Assistant Admin-Panel – Formular-Felder](docs/screenshots/admin-fields.png)
 
