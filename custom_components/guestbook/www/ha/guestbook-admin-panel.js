@@ -1197,14 +1197,25 @@ class GuestbookAdminPanel extends HTMLElement {
       time.textContent = formatTimestamp(entry.created_at);
       meta.appendChild(time);
 
+      const cardActions = document.createElement('div');
+      cardActions.className = 'actions';
+
+      const printBtn = document.createElement('button');
+      printBtn.type = 'button';
+      printBtn.className = 'btn';
+      printBtn.textContent = '🖨️ Drucken';
+      printBtn.addEventListener('click', () => this._printEntries([entry], true));
+
       const deleteBtn = document.createElement('button');
       deleteBtn.type = 'button';
       deleteBtn.className = 'btn btn-danger';
       deleteBtn.textContent = 'Löschen';
       deleteBtn.addEventListener('click', () => this._deleteEntry(entry));
 
+      cardActions.appendChild(printBtn);
+      cardActions.appendChild(deleteBtn);
       header.appendChild(meta);
-      header.appendChild(deleteBtn);
+      header.appendChild(cardActions);
       item.appendChild(header);
 
       const message = document.createElement('p');
@@ -1248,6 +1259,313 @@ class GuestbookAdminPanel extends HTMLElement {
 
       list.appendChild(item);
     }
+  }
+
+  _printEntries(entriesToPrint, singleMode = false) {
+    const items = Array.isArray(entriesToPrint) ? entriesToPrint : [];
+    if (items.length === 0) {
+      this._error = 'Keine Einträge zum Drucken vorhanden.';
+      this._updateStatus();
+      return;
+    }
+
+    const root = this.shadowRoot;
+    const paperRaw = root.getElementById('print-paper-select')?.value || 'A4';
+    const orientRaw = root.getElementById('print-orientation-select')?.value || 'portrait';
+    const paper = ['A3', 'A4', 'A5'].includes(paperRaw) ? paperRaw : 'A4';
+    const orientation = ['portrait', 'landscape'].includes(orientRaw) ? orientRaw : 'portrait';
+
+    const printWin = window.open('', '_blank', 'width=1100,height=820');
+    if (!printWin) {
+      this._error = 'Popup-Fenster wurde blockiert. Bitte Popups für Home Assistant erlauben.';
+      this._updateStatus();
+      return;
+    }
+
+    const gb = this._getCurrentGuestbook();
+    const theme = this._selectedTheme;
+    const defaults = THEME_COLOR_DEFAULTS[theme] || THEME_COLOR_DEFAULTS.toilet;
+    const ct = gb.config.custom_theme && typeof gb.config.custom_theme === 'object' ? gb.config.custom_theme : {};
+    const accent = /^#[0-9a-fA-F]{6}$/.test(ct.accent_color || '') ? ct.accent_color : defaults.accent_color;
+    const borderCol = /^#[0-9a-fA-F]{6}$/.test(ct.border_color || '') ? ct.border_color : defaults.border_color;
+    const titleText = gb.config.title || `${THEME_LABELS[theme]}-Gästebuch`;
+    const subtitleText = gb.config.subtitle || '';
+    const minCardPx = paper === 'A5' ? 185 : (paper === 'A3' ? 255 : 225);
+
+    const doc = printWin.document;
+    doc.open();
+    doc.write('<!doctype html><html lang="de"><head><meta charset="utf-8"><title></title><style></style></head><body></body></html>');
+    doc.close();
+    doc.title = singleMode
+      ? `${titleText} – Karte drucken (${paper})`
+      : `${titleText} – Dashboard (${paper})`;
+
+    const styleEl = doc.querySelector('style');
+    styleEl.textContent = `
+      @page {
+        size: ${paper} ${orientation};
+        margin: 12mm;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 18px;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        color: #1f2328;
+        background: #f5f5f5;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .no-print {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 18px;
+        padding: 10px 14px;
+        background: #ffffff;
+        border: 1px solid #d0d7de;
+        border-radius: 10px;
+      }
+      .no-print-actions { display: flex; gap: 8px; }
+      .print-btn {
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid #d0d7de;
+        background: #ffffff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .print-btn.primary {
+        background: ${accent};
+        border-color: ${accent};
+        color: #ffffff;
+      }
+      .sheet {
+        max-width: 100%;
+        margin: 0 auto;
+      }
+      .print-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid ${borderCol};
+      }
+      .print-header h1 {
+        margin: 0;
+        font-size: ${paper === 'A5' ? '1.35rem' : '1.75rem'};
+        color: #111827;
+      }
+      .print-subtitle {
+        margin: 4px 0 0;
+        color: #57606a;
+        font-size: 0.95rem;
+      }
+      .print-meta {
+        font-size: 0.85rem;
+        color: #57606a;
+        font-weight: 600;
+      }
+      .print-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(${minCardPx}px, 1fr));
+        gap: 14px;
+        align-items: start;
+      }
+      .print-grid.single {
+        grid-template-columns: minmax(260px, ${paper === 'A5' ? '420px' : '540px'});
+        justify-content: center;
+        margin-top: 12px;
+      }
+      .print-card {
+        background: #ffffff;
+        border: 1.5px solid ${borderCol};
+        border-radius: 12px;
+        padding: 14px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .print-grid.single .print-card {
+        padding: 20px;
+        border-width: 2px;
+      }
+      .card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .card-author-wrap {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 700;
+        font-size: 1rem;
+      }
+      .card-time {
+        font-size: 0.78rem;
+        color: #6e7781;
+        white-space: nowrap;
+      }
+      .card-msg {
+        margin: 0 0 10px;
+        white-space: pre-wrap;
+        word-break: break-word;
+        line-height: 1.45;
+        font-size: 0.95rem;
+      }
+      .card-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      .card-tag {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #f3f4f6;
+        border: 1px solid #e5e7eb;
+        font-size: 0.76rem;
+        color: #374151;
+      }
+      .card-drawing {
+        display: block;
+        max-width: 100%;
+        max-height: ${singleMode ? '300px' : '160px'};
+        margin-top: 10px;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        background: #ffffff;
+      }
+      @media print {
+        body { background: #ffffff !important; padding: 0; }
+        .no-print { display: none !important; }
+      }
+    `;
+
+    const toolbar = doc.createElement('div');
+    toolbar.className = 'no-print';
+    const info = doc.createElement('span');
+    info.textContent = `Druckansicht: ${paper} · ${orientation === 'portrait' ? 'Hochkant' : 'Querformat'} · ${items.length} ${items.length === 1 ? 'Karte' : 'Karten'}`;
+    const btnGroup = doc.createElement('div');
+    btnGroup.className = 'no-print-actions';
+    const nowBtn = doc.createElement('button');
+    nowBtn.type = 'button';
+    nowBtn.className = 'print-btn primary';
+    nowBtn.textContent = '🖨️ Jetzt drucken';
+    nowBtn.addEventListener('click', () => printWin.print());
+    const closeBtn = doc.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'print-btn';
+    closeBtn.textContent = 'Schließen';
+    closeBtn.addEventListener('click', () => printWin.close());
+    btnGroup.appendChild(nowBtn);
+    btnGroup.appendChild(closeBtn);
+    toolbar.appendChild(info);
+    toolbar.appendChild(btnGroup);
+    doc.body.appendChild(toolbar);
+
+    const sheet = doc.createElement('main');
+    sheet.className = 'sheet';
+
+    const header = doc.createElement('header');
+    header.className = 'print-header';
+    const titleBox = doc.createElement('div');
+    const h1 = doc.createElement('h1');
+    h1.textContent = titleText;
+    titleBox.appendChild(h1);
+    if (subtitleText) {
+      const sub = doc.createElement('p');
+      sub.className = 'print-subtitle';
+      sub.textContent = subtitleText;
+      titleBox.appendChild(sub);
+    }
+    const meta = doc.createElement('span');
+    meta.className = 'print-meta';
+    meta.textContent = `${THEME_LABELS[theme]} · ${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'}`;
+    header.appendChild(titleBox);
+    header.appendChild(meta);
+    sheet.appendChild(header);
+
+    const grid = doc.createElement('div');
+    grid.className = singleMode ? 'print-grid single' : 'print-grid';
+
+    for (const entry of items) {
+      const card = doc.createElement('article');
+      card.className = 'print-card';
+
+      const top = doc.createElement('div');
+      top.className = 'card-top';
+      const authorWrap = doc.createElement('div');
+      authorWrap.className = 'card-author-wrap';
+      if (entry.mood) {
+        const mood = doc.createElement('span');
+        mood.textContent = entry.mood;
+        authorWrap.appendChild(mood);
+      }
+      const author = doc.createElement('span');
+      author.textContent = entry.author || 'Anonym';
+      authorWrap.appendChild(author);
+
+      const time = doc.createElement('span');
+      time.className = 'card-time';
+      time.textContent = formatTimestamp(entry.created_at);
+
+      top.appendChild(authorWrap);
+      top.appendChild(time);
+      card.appendChild(top);
+
+      const msg = doc.createElement('p');
+      msg.className = 'card-msg';
+      msg.textContent = entry.message || '';
+      card.appendChild(msg);
+
+      if (entry.extra && typeof entry.extra === 'object') {
+        const extraKeys = Object.keys(entry.extra).filter(
+          (k) => entry.extra[k] !== null && entry.extra[k] !== undefined && String(entry.extra[k]).trim() !== ''
+        );
+        if (extraKeys.length > 0) {
+          const tags = doc.createElement('div');
+          tags.className = 'card-tags';
+          for (const key of extraKeys) {
+            const tag = doc.createElement('span');
+            tag.className = 'card-tag';
+            tag.textContent = `${key}: ${entry.extra[key]}`;
+            tags.appendChild(tag);
+          }
+          card.appendChild(tags);
+        }
+      }
+
+      if (isValidDrawing(entry.drawing)) {
+        const img = doc.createElement('img');
+        img.className = 'card-drawing';
+        img.alt = `Zeichnung von ${entry.author || 'Gast'}`;
+        img.src = entry.drawing;
+        card.appendChild(img);
+      }
+
+      grid.appendChild(card);
+    }
+
+    sheet.appendChild(grid);
+    doc.body.appendChild(sheet);
+
+    printWin.focus();
+    setTimeout(() => {
+      try {
+        printWin.print();
+      } catch (_err) {
+        // User can use the manual print button in the preview window
+      }
+    }, 200);
   }
 
   _openLightbox(src, author) {
@@ -1842,6 +2160,34 @@ class GuestbookAdminPanel extends HTMLElement {
           gap: 12px;
         }
 
+        .print-bar {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 10px;
+          padding: 10px 12px;
+          margin-bottom: 14px;
+          border-radius: 8px;
+          background: var(--secondary-background-color, rgba(127, 127, 127, 0.08));
+          border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.1));
+        }
+
+        .print-bar label {
+          font-size: 0.84rem;
+          font-weight: 600;
+          color: var(--secondary-text-color, #727272);
+        }
+
+        .print-bar select {
+          padding: 6px 10px;
+          border-radius: 6px;
+          border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.2));
+          background: var(--card-background-color, #ffffff);
+          color: var(--primary-text-color, #212121);
+          font: inherit;
+          font-size: 0.88rem;
+        }
+
         .entry-item {
           padding: 14px;
           border-radius: 10px;
@@ -2260,6 +2606,20 @@ class GuestbookAdminPanel extends HTMLElement {
               <button id="reset-btn" type="button" class="btn btn-danger">Gästebuch zurücksetzen</button>
             </div>
           </div>
+          <div class="print-bar">
+            <label for="print-paper-select">Druckformat</label>
+            <select id="print-paper-select" aria-label="Papierformat">
+              <option value="A4" selected>A4</option>
+              <option value="A3">A3</option>
+              <option value="A5">A5</option>
+            </select>
+            <label for="print-orientation-select">Ausrichtung</label>
+            <select id="print-orientation-select" aria-label="Ausrichtung">
+              <option value="portrait" selected>Hochkant</option>
+              <option value="landscape">Querformat</option>
+            </select>
+            <button id="print-dashboard-btn" type="button" class="btn btn-primary">🖨️ Dashboard drucken</button>
+          </div>
           <div id="entries-list" class="entries-list"></div>
         </section>
       </main>
@@ -2294,6 +2654,10 @@ class GuestbookAdminPanel extends HTMLElement {
       this._renderExtraFieldsEditor();
     });
     root.getElementById('export-btn').addEventListener('click', () => this._exportJson());
+    root.getElementById('print-dashboard-btn').addEventListener('click', () => {
+      const gb = this._getCurrentGuestbook();
+      this._printEntries(gb.entries || [], false);
+    });
     root.getElementById('reset-btn').addEventListener('click', () => this._resetGuestbook());
     root.getElementById('lightbox-close').addEventListener('click', () => this._closeLightbox());
     root.getElementById('lightbox').addEventListener('click', (e) => {
