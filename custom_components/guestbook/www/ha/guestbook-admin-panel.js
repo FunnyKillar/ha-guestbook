@@ -1291,6 +1291,10 @@ class GuestbookAdminPanel extends HTMLElement {
           box-sizing: border-box;
         }
 
+        [hidden] {
+          display: none !important;
+        }
+
         .toolbar {
           display: flex;
           align-items: center;

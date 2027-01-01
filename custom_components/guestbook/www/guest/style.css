@@ -28,7 +28,7 @@
    ========================================================= */
 :root[data-theme="toilet"] {
   --bg: #f4efe4;
-  --surface: #fffdf8;
+  --surface: rgba(255, 253, 248, 0.94);
   --surface-alt: #f3ecdc;
   --text: #26231e;
   --text-muted: #665f53;
@@ -103,7 +103,6 @@
 }
 
 :root[data-theme="toilet"] .card {
-  background: rgba(255, 253, 248, 0.94);
   border-style: dashed;
   border-width: 2px;
 }
@@ -922,7 +921,7 @@ textarea:focus {
 
 :root[data-theme="toilet"] body[data-tile-era] .hero,
 :root[data-theme="toilet"] .dashboard-hero {
-  background: rgba(255, 253, 248, 0.92);
+  background: var(--surface);
   border: 1.5px solid var(--border);
   border-radius: var(--radius);
   padding: 1rem 1.25rem;
@@ -930,7 +929,7 @@ textarea:focus {
 }
 
 :root[data-theme="toilet"] .polaroid-card {
-  background: rgba(255, 253, 248, 0.97);
+  background: var(--surface);
 }
 
 /* 1980s: Bahama-Beige retro square tiles with dark grout & 80s accent */

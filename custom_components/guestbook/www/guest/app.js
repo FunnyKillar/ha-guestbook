@@ -819,16 +819,24 @@
         '--surface',
         opacity !== null && opacity < 1 ? hexToRgba(ct.card_color, opacity) : ct.card_color
       );
+      var altColor = typeof ct.bg_color === 'string' && HEX_COLOR_RE.test(ct.bg_color)
+        ? ct.bg_color
+        : ct.card_color;
+      root.style.setProperty('--surface-alt', altColor);
     } else if (opacity !== null && opacity < 1 && typeof ct.bg_image === 'string' && CUSTOM_IMG_RE.test(ct.bg_image)) {
       root.style.setProperty('--surface', 'rgba(255, 255, 255, ' + opacity + ')');
+      root.style.removeProperty('--surface-alt');
     } else {
       root.style.removeProperty('--surface');
+      root.style.removeProperty('--surface-alt');
     }
 
     if (typeof ct.accent_color === 'string' && HEX_COLOR_RE.test(ct.accent_color)) {
       root.style.setProperty('--accent', ct.accent_color);
+      root.style.setProperty('--accent-soft', hexToRgba(ct.accent_color, 0.16));
     } else {
       root.style.removeProperty('--accent');
+      root.style.removeProperty('--accent-soft');
     }
 
     if (typeof ct.text_color === 'string' && HEX_COLOR_RE.test(ct.text_color)) {
