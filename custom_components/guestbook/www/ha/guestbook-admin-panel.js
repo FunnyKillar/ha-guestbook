@@ -12,13 +12,28 @@ const DEFAULT_PORTS = {
   party: 60003,
 };
 
+const THEME_COLOR_DEFAULTS = {
+  toilet: { bg_color: '#f5efe6', card_color: '#ffffff', accent_color: '#8b5e3c', text_color: '#2b241d' },
+  wedding: { bg_color: '#faf7f2', card_color: '#ffffff', accent_color: '#7a8f74', text_color: '#2f2d2a' },
+  party: { bg_color: '#1b1132', card_color: '#291a4a', accent_color: '#ff4d9d', text_color: '#ffffff' },
+};
+
+const FONT_PREVIEW_FAMILIES = {
+  default: 'inherit',
+  sans: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  serif: 'Georgia, "Times New Roman", serif',
+  playful: '"Comic Sans MS", "Trebuchet MS", cursive, sans-serif',
+};
+
 const VALID_DRAWING_PREFIX = 'data:image/png;base64,';
+const VALID_THEME_IMAGE_RE = /^data:image\/(png|jpeg|webp|svg\+xml);base64,/;
+const MAX_THEME_IMAGE_CHARS = 1450000;
 
 function createEmptyGuestbooks() {
   return {
-    toilet: { config: { title: '', subtitle: '', theme: 'toilet', port: 60001, enabled: true, tile_era: 'all', mood_groups: ['Vor dem Kacken', 'Nach dem Kacken'] }, entries: [], count: 0 },
-    wedding: { config: { title: '', subtitle: '', theme: 'wedding', port: 60002, enabled: false, mood_groups: [] }, entries: [], count: 0 },
-    party: { config: { title: '', subtitle: '', theme: 'party', port: 60003, enabled: false, mood_groups: [] }, entries: [], count: 0 },
+    toilet: { config: { title: '', subtitle: '', theme: 'toilet', port: 60001, enabled: true, tile_era: 'all', mood_groups: ['Vor dem Kacken', 'Nach dem Kacken'], custom_theme: {} }, entries: [], count: 0 },
+    wedding: { config: { title: '', subtitle: '', theme: 'wedding', port: 60002, enabled: false, mood_groups: [], custom_theme: {} }, entries: [], count: 0 },
+    party: { config: { title: '', subtitle: '', theme: 'party', port: 60003, enabled: false, mood_groups: [], custom_theme: {} }, entries: [], count: 0 },
   };
 }
 
@@ -53,6 +68,8 @@ class GuestbookAdminPanel extends HTMLElement {
     this._guestbooks = createEmptyGuestbooks();
     this._draftMoods = [];
     this._draftExtraFields = [];
+    this._draftCustomTheme = {};
+    this._wizardStep = 1;
     this._dragState = null;
     this._rendered = false;
     this._onKeyDown = (e) => {
@@ -119,6 +136,7 @@ class GuestbookAdminPanel extends HTMLElement {
           moods: Array.isArray(cfg.moods) ? cfg.moods : [],
           mood_groups: Array.isArray(cfg.mood_groups) ? cfg.mood_groups : [],
           extra_fields: Array.isArray(cfg.extra_fields) ? cfg.extra_fields : [],
+          custom_theme: cfg.custom_theme && typeof cfg.custom_theme === 'object' ? { ...cfg.custom_theme } : {},
           ...(theme === 'toilet' ? { tile_era: cfg.tile_era || 'all' } : {}),
         },
         entries,
@@ -493,6 +511,247 @@ class GuestbookAdminPanel extends HTMLElement {
     }));
     this._renderMoodsEditor();
     this._renderExtraFieldsEditor();
+
+    this._draftCustomTheme = gb.config.custom_theme && typeof gb.config.custom_theme === 'object'
+      ? { ...gb.config.custom_theme }
+      : {};
+    this._renderThemeWizard();
+  }
+
+  _buildCustomThemePayload() {
+    const out = {};
+    for (const key of ['bg_color', 'card_color', 'accent_color', 'text_color']) {
+      if (typeof this._draftCustomTheme[key] === 'string' && /^#[0-9a-fA-F]{6}$/.test(this._draftCustomTheme[key])) {
+        out[key] = this._draftCustomTheme[key];
+      }
+    }
+    if (['default', 'sans', 'serif', 'playful'].includes(this._draftCustomTheme.font_style) && this._draftCustomTheme.font_style !== 'default') {
+      out.font_style = this._draftCustomTheme.font_style;
+    }
+    if (this._draftCustomTheme.bg_opacity !== undefined && this._draftCustomTheme.bg_opacity !== null) {
+      const op = Number(this._draftCustomTheme.bg_opacity);
+      if (Number.isFinite(op) && op >= 0.5 && op <= 1.0) {
+        out.bg_opacity = Math.round(op * 100) / 100;
+      }
+    }
+    for (const imgKey of ['bg_image', 'header_image']) {
+      const val = this._draftCustomTheme[imgKey];
+      if (typeof val === 'string' && VALID_THEME_IMAGE_RE.test(val) && val.length <= MAX_THEME_IMAGE_CHARS) {
+        out[imgKey] = val;
+      }
+    }
+    return out;
+  }
+
+  async _saveCustomTheme(resetToDefault = false) {
+    if (!this._hass || this._saving) return;
+    const theme = this._selectedTheme;
+    const customTheme = resetToDefault ? {} : this._buildCustomThemePayload();
+
+    this._saving = true;
+    this._error = '';
+    this._statusMessage = '';
+    this._updateStatus();
+
+    try {
+      const updated = await this._hass.callApi('POST', 'guestbook_admin/config', {
+        theme,
+        custom_theme: customTheme,
+      });
+      this._applyGuestbooksPayload(updated);
+      this._draftCustomTheme = resetToDefault ? {} : { ...customTheme };
+      this._renderThemeWizard();
+      this._statusMessage = resetToDefault
+        ? 'Standard-Theme wiederhergestellt.'
+        : 'Eigenes Theme gespeichert.';
+    } catch (err) {
+      this._error = `Theme-Speicherung fehlgeschlagen: ${err?.message || err?.body?.message || 'Unbekannter Fehler'}`;
+    } finally {
+      this._saving = false;
+      this._updateStatus();
+    }
+  }
+
+  _readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('Datei konnte nicht gelesen werden.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  _loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('Bild konnte nicht geladen werden.'));
+      img.src = src;
+    });
+  }
+
+  async _processThemeImage(file, maxDim) {
+    const rawUrl = await this._readFileAsDataUrl(file);
+    if (!VALID_THEME_IMAGE_RE.test(rawUrl)) {
+      throw new Error('Ungültiges Bildformat (erlaubt: PNG, JPEG, WebP, SVG).');
+    }
+    if (file.type === 'image/svg+xml') {
+      if (rawUrl.length > MAX_THEME_IMAGE_CHARS) {
+        throw new Error('SVG-Datei ist zu groß (max. 1,5 MB).');
+      }
+      return rawUrl;
+    }
+
+    const img = await this._loadImage(rawUrl);
+    if (rawUrl.length <= 900000 && img.width <= maxDim && img.height <= maxDim) {
+      return rawUrl;
+    }
+
+    const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+    const width = Math.max(1, Math.round(img.width * scale));
+    const height = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, width, height);
+
+    for (const mime of ['image/webp', 'image/jpeg']) {
+      for (const quality of [0.85, 0.72, 0.58]) {
+        const compressed = canvas.toDataURL(mime, quality);
+        if (VALID_THEME_IMAGE_RE.test(compressed) && compressed.length <= MAX_THEME_IMAGE_CHARS) {
+          return compressed;
+        }
+      }
+    }
+    throw new Error('Bild konnte nicht unter 1,5 MB komprimiert werden.');
+  }
+
+  async _handleThemeImageUpload(key, fileInput, maxDim) {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    this._error = '';
+    this._statusMessage = '';
+    this._updateStatus();
+    try {
+      const dataUrl = await this._processThemeImage(file, maxDim);
+      this._draftCustomTheme[key] = dataUrl;
+      this._renderThemeWizard();
+    } catch (err) {
+      this._error = err?.message || 'Bild-Upload fehlgeschlagen.';
+      this._updateStatus();
+    } finally {
+      fileInput.value = '';
+    }
+  }
+
+  _setWizardStep(step) {
+    if (step < 1 || step > 3) return;
+    this._wizardStep = step;
+    this._renderThemeWizard();
+  }
+
+  _renderThemeWizard() {
+    const root = this.shadowRoot;
+    const step = this._wizardStep;
+    const theme = this._selectedTheme;
+    const defaults = THEME_COLOR_DEFAULTS[theme] || THEME_COLOR_DEFAULTS.toilet;
+
+    root.querySelectorAll('.wizard-step-pill').forEach((pill) => {
+      const pillStep = Number(pill.dataset.step);
+      pill.classList.toggle('active', pillStep === step);
+    });
+
+    for (let s = 1; s <= 3; s += 1) {
+      const pane = root.getElementById(`wizard-step-${s}`);
+      if (pane) pane.hidden = s !== step;
+    }
+
+    const prevBtn = root.getElementById('wizard-prev-btn');
+    const nextBtn = root.getElementById('wizard-next-btn');
+    if (prevBtn) prevBtn.disabled = step === 1;
+    if (nextBtn) nextBtn.hidden = step === 3;
+
+    // Step 1: Colors & Font
+    for (const key of ['bg_color', 'card_color', 'accent_color', 'text_color']) {
+      const picker = root.getElementById(`ct-${key}`);
+      const badge = root.getElementById(`ct-${key}-val`);
+      const val = this._draftCustomTheme[key];
+      if (picker) picker.value = val || defaults[key];
+      if (badge) badge.textContent = val || 'Standard';
+    }
+    const fontEl = root.getElementById('ct-font_style');
+    if (fontEl) fontEl.value = this._draftCustomTheme.font_style || 'default';
+
+    // Step 2: Images & Opacity
+    for (const imgKey of ['bg_image', 'header_image']) {
+      const preview = root.getElementById(`ct-${imgKey}-preview`);
+      const removeBtn = root.getElementById(`ct-${imgKey}-remove`);
+      const val = this._draftCustomTheme[imgKey];
+      const valid = typeof val === 'string' && VALID_THEME_IMAGE_RE.test(val);
+      if (preview) {
+        if (valid) {
+          preview.src = val;
+          preview.hidden = false;
+        } else {
+          preview.removeAttribute('src');
+          preview.hidden = true;
+        }
+      }
+      if (removeBtn) removeBtn.hidden = !valid;
+    }
+
+    const opacitySlider = root.getElementById('ct-bg_opacity');
+    const opacityVal = root.getElementById('ct-bg_opacity-val');
+    const op = this._draftCustomTheme.bg_opacity !== undefined ? Number(this._draftCustomTheme.bg_opacity) : 0.95;
+    if (opacitySlider) opacitySlider.value = String(op);
+    if (opacityVal) opacityVal.textContent = `${Math.round(op * 100)}%`;
+
+    // Step 3: Live Preview
+    const previewBox = root.getElementById('wizard-preview-box');
+    const previewCard = root.getElementById('wizard-preview-card');
+    const previewHeaderImg = root.getElementById('wizard-preview-header-img');
+    const previewTitle = root.getElementById('wizard-preview-title');
+    const previewBtn = root.getElementById('wizard-preview-btn');
+    if (previewBox && previewCard) {
+      const bg = this._draftCustomTheme.bg_color || defaults.bg_color;
+      const cardBg = this._draftCustomTheme.card_color || defaults.card_color;
+      const accent = this._draftCustomTheme.accent_color || defaults.accent_color;
+      const text = this._draftCustomTheme.text_color || defaults.text_color;
+      const font = FONT_PREVIEW_FAMILIES[this._draftCustomTheme.font_style || 'default'] || 'inherit';
+
+      previewBox.style.backgroundColor = bg;
+      previewBox.style.color = text;
+      previewBox.style.fontFamily = font;
+      if (typeof this._draftCustomTheme.bg_image === 'string' && VALID_THEME_IMAGE_RE.test(this._draftCustomTheme.bg_image)) {
+        previewBox.style.backgroundImage = `url("${this._draftCustomTheme.bg_image}")`;
+        previewBox.style.backgroundSize = 'cover';
+        previewBox.style.backgroundPosition = 'center';
+      } else {
+        previewBox.style.backgroundImage = 'none';
+      }
+
+      previewCard.style.backgroundColor = cardBg;
+      previewCard.style.opacity = String(op);
+      previewCard.style.color = text;
+
+      if (previewHeaderImg) {
+        if (typeof this._draftCustomTheme.header_image === 'string' && VALID_THEME_IMAGE_RE.test(this._draftCustomTheme.header_image)) {
+          previewHeaderImg.src = this._draftCustomTheme.header_image;
+          previewHeaderImg.hidden = false;
+        } else {
+          previewHeaderImg.removeAttribute('src');
+          previewHeaderImg.hidden = true;
+        }
+      }
+      if (previewTitle) {
+        previewTitle.textContent = this._getCurrentGuestbook().config.title || `${THEME_LABELS[theme]}-Gästebuch`;
+      }
+      if (previewBtn) {
+        previewBtn.style.backgroundColor = accent;
+        previewBtn.style.color = '#ffffff';
+      }
+    }
   }
 
   _moveListItem(list, fromIndex, toIndex) {
@@ -1222,6 +1481,105 @@ class GuestbookAdminPanel extends HTMLElement {
           align-items: center;
         }
 
+        .wizard-steps {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin-bottom: 14px;
+        }
+
+        .wizard-step-pill {
+          appearance: none;
+          border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.16));
+          background: var(--secondary-background-color, #eeeeee);
+          color: var(--primary-text-color, #212121);
+          border-radius: 999px;
+          padding: 6px 14px;
+          font: inherit;
+          font-size: 0.86rem;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .wizard-step-pill.active {
+          background: var(--primary-color, #03a9f4);
+          color: var(--text-primary-color, #ffffff);
+          border-color: transparent;
+        }
+
+        .color-row {
+          display: grid;
+          grid-template-columns: 150px 54px 1fr auto;
+          gap: 10px;
+          align-items: center;
+        }
+
+        .color-row input[type="color"] {
+          width: 54px;
+          height: 36px;
+          padding: 2px;
+          cursor: pointer;
+        }
+
+        .img-upload-box {
+          display: grid;
+          gap: 8px;
+          padding: 12px;
+          border-radius: 8px;
+          border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+          background: var(--secondary-background-color, rgba(127, 127, 127, 0.05));
+        }
+
+        .img-preview-thumb {
+          max-width: 200px;
+          max-height: 110px;
+          border-radius: 8px;
+          border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.15));
+          object-fit: cover;
+        }
+
+        .wizard-preview-box {
+          padding: 20px;
+          border-radius: 12px;
+          border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.15));
+          display: grid;
+          gap: 12px;
+        }
+
+        .wizard-preview-card {
+          padding: 16px;
+          border-radius: 10px;
+          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+          display: grid;
+          gap: 8px;
+        }
+
+        .wizard-preview-header-img {
+          max-height: 64px;
+          max-width: 180px;
+          object-fit: contain;
+          border-radius: 6px;
+        }
+
+        .wizard-preview-btn {
+          justify-self: start;
+          border: none;
+          border-radius: 8px;
+          padding: 8px 14px;
+          font-weight: 600;
+          font-size: 0.86rem;
+        }
+
+        .wizard-nav {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          margin-top: 14px;
+          padding-top: 12px;
+          border-top: 1px solid var(--divider-color, rgba(0, 0, 0, 0.1));
+        }
+
         .actions {
           display: flex;
           gap: 10px;
@@ -1574,6 +1932,96 @@ class GuestbookAdminPanel extends HTMLElement {
 
         <section class="card">
           <div class="card-header">
+            <h2 class="card-title">🎨 Theme-Editor (Wizard)</h2>
+          </div>
+          <div class="wizard-steps">
+            <button type="button" class="wizard-step-pill active" data-step="1">1. Farben</button>
+            <button type="button" class="wizard-step-pill" data-step="2">2. Bilder</button>
+            <button type="button" class="wizard-step-pill" data-step="3">3. Vorschau</button>
+          </div>
+
+          <div id="wizard-step-1" class="form-grid">
+            <div class="color-row">
+              <label for="ct-bg_color">Hintergrundfarbe</label>
+              <input id="ct-bg_color" type="color" />
+              <span id="ct-bg_color-val" class="pill">Standard</span>
+              <button type="button" class="btn ct-reset-color" data-key="bg_color">Zurücksetzen</button>
+            </div>
+            <div class="color-row">
+              <label for="ct-card_color">Kartenfarbe</label>
+              <input id="ct-card_color" type="color" />
+              <span id="ct-card_color-val" class="pill">Standard</span>
+              <button type="button" class="btn ct-reset-color" data-key="card_color">Zurücksetzen</button>
+            </div>
+            <div class="color-row">
+              <label for="ct-accent_color">Akzentfarbe</label>
+              <input id="ct-accent_color" type="color" />
+              <span id="ct-accent_color-val" class="pill">Standard</span>
+              <button type="button" class="btn ct-reset-color" data-key="accent_color">Zurücksetzen</button>
+            </div>
+            <div class="color-row">
+              <label for="ct-text_color">Textfarbe</label>
+              <input id="ct-text_color" type="color" />
+              <span id="ct-text_color-val" class="pill">Standard</span>
+              <button type="button" class="btn ct-reset-color" data-key="text_color">Zurücksetzen</button>
+            </div>
+            <div class="field">
+              <label for="ct-font_style">Schriftart</label>
+              <select id="ct-font_style">
+                <option value="default">Standard (Theme-Vorgabe)</option>
+                <option value="sans">Modern (Sans-Serif)</option>
+                <option value="serif">Elegant (Serif)</option>
+                <option value="playful">Verspielt (Playful)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="wizard-step-2" class="form-grid" hidden>
+            <div class="img-upload-box">
+              <label for="ct-bg_image-input">Hintergrundbild (optional)</label>
+              <input id="ct-bg_image-input" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
+              <img id="ct-bg_image-preview" class="img-preview-thumb" alt="Hintergrundbild Vorschau" hidden />
+              <div>
+                <button id="ct-bg_image-remove" type="button" class="btn btn-danger" hidden>Bild entfernen</button>
+              </div>
+            </div>
+            <div class="img-upload-box">
+              <label for="ct-header_image-input">Header- / Logo-Bild (optional)</label>
+              <input id="ct-header_image-input" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
+              <img id="ct-header_image-preview" class="img-preview-thumb" alt="Header-Bild Vorschau" hidden />
+              <div>
+                <button id="ct-header_image-remove" type="button" class="btn btn-danger" hidden>Bild entfernen</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="ct-bg_opacity">Karten-Deckkraft (Lesbarkeit): <strong id="ct-bg_opacity-val">95%</strong></label>
+              <input id="ct-bg_opacity" type="range" min="0.65" max="1.0" step="0.05" value="0.95" />
+            </div>
+          </div>
+
+          <div id="wizard-step-3" class="form-grid" hidden>
+            <div id="wizard-preview-box" class="wizard-preview-box">
+              <div id="wizard-preview-card" class="wizard-preview-card">
+                <img id="wizard-preview-header-img" class="wizard-preview-header-img" alt="Logo" hidden />
+                <strong id="wizard-preview-title">Gästebuch</strong>
+                <span>Beispiel-Eintrag: „Super Party und tolle Stimmung!“</span>
+                <button id="wizard-preview-btn" type="button" class="wizard-preview-btn">Eintrag absenden</button>
+              </div>
+            </div>
+            <div class="actions">
+              <button id="wizard-save-btn" type="button" class="btn btn-primary">Theme speichern</button>
+              <button id="wizard-reset-btn" type="button" class="btn btn-danger">Standard-Theme wiederherstellen</button>
+            </div>
+          </div>
+
+          <div class="wizard-nav">
+            <button id="wizard-prev-btn" type="button" class="btn">Zurück</button>
+            <button id="wizard-next-btn" type="button" class="btn btn-primary">Weiter</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
             <h2 class="card-title">
               Einträge verwalten
               <span id="entries-count" class="count-badge">0</span>
@@ -1621,6 +2069,50 @@ class GuestbookAdminPanel extends HTMLElement {
         this._closeLightbox();
       }
     });
+
+    // Theme-Editor Wizard listeners
+    root.querySelectorAll('.wizard-step-pill').forEach((pill) => {
+      pill.addEventListener('click', () => this._setWizardStep(Number(pill.dataset.step)));
+    });
+    root.getElementById('wizard-prev-btn').addEventListener('click', () => this._setWizardStep(this._wizardStep - 1));
+    root.getElementById('wizard-next-btn').addEventListener('click', () => this._setWizardStep(this._wizardStep + 1));
+
+    for (const key of ['bg_color', 'card_color', 'accent_color', 'text_color']) {
+      root.getElementById(`ct-${key}`).addEventListener('input', (e) => {
+        this._draftCustomTheme[key] = e.target.value;
+        this._renderThemeWizard();
+      });
+    }
+    root.querySelectorAll('.ct-reset-color').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        delete this._draftCustomTheme[btn.dataset.key];
+        this._renderThemeWizard();
+      });
+    });
+    root.getElementById('ct-font_style').addEventListener('change', (e) => {
+      this._draftCustomTheme.font_style = e.target.value;
+      this._renderThemeWizard();
+    });
+    root.getElementById('ct-bg_image-input').addEventListener('change', (e) => {
+      this._handleThemeImageUpload('bg_image', e.target, 1600);
+    });
+    root.getElementById('ct-header_image-input').addEventListener('change', (e) => {
+      this._handleThemeImageUpload('header_image', e.target, 800);
+    });
+    root.getElementById('ct-bg_image-remove').addEventListener('click', () => {
+      delete this._draftCustomTheme.bg_image;
+      this._renderThemeWizard();
+    });
+    root.getElementById('ct-header_image-remove').addEventListener('click', () => {
+      delete this._draftCustomTheme.header_image;
+      this._renderThemeWizard();
+    });
+    root.getElementById('ct-bg_opacity').addEventListener('input', (e) => {
+      this._draftCustomTheme.bg_opacity = Number(e.target.value);
+      this._renderThemeWizard();
+    });
+    root.getElementById('wizard-save-btn').addEventListener('click', () => this._saveCustomTheme(false));
+    root.getElementById('wizard-reset-btn').addEventListener('click', () => this._saveCustomTheme(true));
 
     this._renderAll();
   }

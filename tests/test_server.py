@@ -83,6 +83,7 @@ class TestGuestbookServer(unittest.IsolatedAsyncioTestCase):
                 "moods": const.DEFAULT_MOODS["wedding"],
                 "mood_groups": const.DEFAULT_MOOD_GROUPS["wedding"],
                 "extra_fields": const.DEFAULT_EXTRA_FIELDS["wedding"],
+                "custom_theme": {},
             },
         )
 

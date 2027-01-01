@@ -3,6 +3,13 @@
 
   var MAX_DRAWING_BYTES = 200 * 1024;
   var PNG_PREFIX = 'data:image/png;base64,';
+  var HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+  var CUSTOM_IMG_RE = /^data:image\/(png|jpeg|webp|svg\+xml);base64,/;
+  var CUSTOM_FONTS = {
+    sans: 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+    serif: 'Georgia, "Times New Roman", Times, serif',
+    playful: '"Comic Sans MS", "Chalkboard SE", "Trebuchet MS", system-ui, sans-serif'
+  };
 
   var THEMES = {
     toilet: {
@@ -188,6 +195,7 @@
     moodsJson: '',
     moodGroupsJson: '',
     extraFieldsJson: '',
+    customThemeJson: '',
     hasDrawn: false,
     isDrawing: false,
     comicIndex: -1,
@@ -196,6 +204,7 @@
 
   var el = {
     bgDecor: document.getElementById('bg-decor'),
+    customHeaderImg: document.getElementById('custom-header-img'),
     nextComicBtn: document.getElementById('next-comic-btn'),
     badge: document.getElementById('theme-badge'),
     title: document.getElementById('gb-title'),
@@ -770,6 +779,85 @@
     });
   }
 
+  function hexToRgba(hex, alpha) {
+    var r = parseInt(hex.slice(1, 3), 16);
+    var g = parseInt(hex.slice(3, 5), 16);
+    var b = parseInt(hex.slice(5, 7), 16);
+    return 'rgba(' + r + ', ' + g + ', ' + b + ', ' + alpha + ')';
+  }
+
+  function applyCustomTheme(customTheme) {
+    var ct = customTheme && typeof customTheme === 'object' ? customTheme : {};
+    var nextJson = JSON.stringify(ct);
+    if (nextJson === state.customThemeJson) {
+      return;
+    }
+    state.customThemeJson = nextJson;
+
+    var root = document.documentElement;
+    if (typeof ct.bg_color === 'string' && HEX_COLOR_RE.test(ct.bg_color)) {
+      root.style.setProperty('--bg', ct.bg_color);
+      document.body.style.backgroundColor = ct.bg_color;
+    } else {
+      root.style.removeProperty('--bg');
+      document.body.style.backgroundColor = '';
+    }
+
+    var opacity = typeof ct.bg_opacity === 'number' && ct.bg_opacity >= 0.5 && ct.bg_opacity <= 1.0
+      ? ct.bg_opacity
+      : null;
+
+    if (typeof ct.card_color === 'string' && HEX_COLOR_RE.test(ct.card_color)) {
+      root.style.setProperty(
+        '--surface',
+        opacity !== null && opacity < 1 ? hexToRgba(ct.card_color, opacity) : ct.card_color
+      );
+    } else if (opacity !== null && opacity < 1 && typeof ct.bg_image === 'string' && CUSTOM_IMG_RE.test(ct.bg_image)) {
+      root.style.setProperty('--surface', 'rgba(255, 255, 255, ' + opacity + ')');
+    } else {
+      root.style.removeProperty('--surface');
+    }
+
+    if (typeof ct.accent_color === 'string' && HEX_COLOR_RE.test(ct.accent_color)) {
+      root.style.setProperty('--accent', ct.accent_color);
+    } else {
+      root.style.removeProperty('--accent');
+    }
+
+    if (typeof ct.text_color === 'string' && HEX_COLOR_RE.test(ct.text_color)) {
+      root.style.setProperty('--text', ct.text_color);
+    } else {
+      root.style.removeProperty('--text');
+    }
+
+    var fontVal = ct.font_style && CUSTOM_FONTS[ct.font_style] ? CUSTOM_FONTS[ct.font_style] : '';
+    if (fontVal) {
+      root.style.setProperty('--font-sans', fontVal);
+      root.style.setProperty('--font-display', fontVal);
+    } else {
+      root.style.removeProperty('--font-sans');
+      root.style.removeProperty('--font-display');
+    }
+
+    if (typeof ct.bg_image === 'string' && CUSTOM_IMG_RE.test(ct.bg_image)) {
+      document.body.style.backgroundImage = 'url("' + ct.bg_image + '")';
+      document.body.classList.add('has-custom-bg');
+    } else {
+      document.body.style.backgroundImage = '';
+      document.body.classList.remove('has-custom-bg');
+    }
+
+    if (el.customHeaderImg) {
+      if (typeof ct.header_image === 'string' && CUSTOM_IMG_RE.test(ct.header_image)) {
+        el.customHeaderImg.src = ct.header_image;
+        el.customHeaderImg.hidden = false;
+      } else {
+        el.customHeaderImg.removeAttribute('src');
+        el.customHeaderImg.hidden = true;
+      }
+    }
+  }
+
   function loadConfig() {
     return fetch('api/config', { cache: 'no-store' })
       .then(function (res) {
@@ -793,6 +881,7 @@
           Array.isArray(cfg.extra_fields) ? cfg.extra_fields : null,
           Array.isArray(cfg.mood_groups) ? cfg.mood_groups : null
         );
+        applyCustomTheme(cfg.custom_theme);
       })
       .catch(function () {
         /* Fallback to default theme if offline/starting */

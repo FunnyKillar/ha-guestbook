@@ -10,6 +10,7 @@ from typing import Any
 from aiohttp import web
 
 from .const import (
+    CONF_CUSTOM_THEME,
     CONF_EXTRA_FIELDS,
     CONF_MOODS,
     CONF_MOOD_GROUPS,
@@ -62,6 +63,7 @@ def create_app(
                 CONF_EXTRA_FIELDS: config.get(
                     CONF_EXTRA_FIELDS, DEFAULT_EXTRA_FIELDS[theme]
                 ),
+                CONF_CUSTOM_THEME: config.get(CONF_CUSTOM_THEME, {}),
             }
         )
 

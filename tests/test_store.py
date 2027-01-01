@@ -279,6 +279,47 @@ class TestGuestbookStore(unittest.IsolatedAsyncioTestCase):
             ["1", "2", "3", "4", "5"],
         )
 
+    async def test_custom_theme_validation_and_persistence(self) -> None:
+        self.assertEqual((await self.store.async_get_config())["custom_theme"], {})
+
+        svg_b64 = base64.b64encode(b"<svg xmlns='http://www.w3.org/2000/svg'/>").decode("ascii")
+        valid_theme = {
+            "bg_color": "#112233",
+            "card_color": "#ffffff",
+            "accent_color": "#ff6600",
+            "text_color": "#222222",
+            "font_style": "serif",
+            "bg_opacity": 0.85,
+            "bg_image": VALID_DRAWING,
+            "header_image": f"data:image/svg+xml;base64,{svg_b64}",
+        }
+        updated = await self.store.async_update_config(custom_theme=valid_theme)
+        self.assertEqual(updated["custom_theme"]["bg_color"], "#112233")
+        self.assertEqual(updated["custom_theme"]["font_style"], "serif")
+        self.assertAlmostEqual(updated["custom_theme"]["bg_opacity"], 0.85)
+
+        reloaded = GuestbookStore(file_path=self.store_path, theme="toilet")
+        await reloaded.async_load()
+        self.assertEqual(
+            (await reloaded.async_get_config())["custom_theme"]["header_image"],
+            valid_theme["header_image"],
+        )
+
+        for bad_theme in (
+            "not-a-dict",
+            {"bg_color": "red"},
+            {"font_style": "comic-sans"},
+            {"bg_opacity": 0.1},
+            {"bg_opacity": 1.5},
+            {"bg_image": "javascript:alert(1)"},
+            {"header_image": "data:text/html;base64,PHNjcmlwdD4="},
+        ):
+            with self.assertRaises(ValueError, msg=f"Should reject {bad_theme!r}"):
+                await self.store.async_update_config(custom_theme=bad_theme)
+
+        reset_cfg = await self.store.async_update_config(custom_theme={})
+        self.assertEqual(reset_cfg["custom_theme"], {})
+
     async def test_validation_limits_and_sanitization(self) -> None:
         with self.assertRaises(ValueError):
             await self.store.async_add_entry({"author": "   ", "message": "hi"})

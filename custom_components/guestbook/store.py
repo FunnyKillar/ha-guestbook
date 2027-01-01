@@ -9,11 +9,13 @@ from copy import deepcopy
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import re
 import sqlite3
 from typing import Any
 import uuid
 
 from .const import (
+    CONF_CUSTOM_THEME,
     CONF_ENABLED,
     CONF_EXTRA_FIELDS,
     CONF_MOODS,
@@ -23,6 +25,7 @@ from .const import (
     CONF_THEME,
     CONF_TILE_ERA,
     CONF_TITLE,
+    CUSTOM_THEME_FONTS,
     DEFAULT_EXTRA_FIELDS,
     DEFAULT_MOODS,
     DEFAULT_MOOD_GROUPS,
@@ -42,6 +45,7 @@ from .const import (
     MAX_MOOD_LEN,
     MAX_PORT,
     MAX_SUBTITLE_LEN,
+    MAX_THEME_IMAGE_BYTES,
     MAX_TITLE_LEN,
     MIN_PORT,
     STORAGE_VERSION,
@@ -108,6 +112,68 @@ def _validate_mood_groups(value: Any) -> list[str]:
         _sanitize_text(item, "mood_groups[]", 40, required=True)
         for item in value
     ]
+
+
+_HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+_THEME_IMAGE_PREFIX_RE = re.compile(
+    r"^data:image/(png|jpeg|webp|svg\+xml);base64,"
+)
+
+
+def _validate_custom_theme(value: Any) -> dict[str, Any]:
+    """Validate per-guestbook custom theme overrides."""
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise ValueError("custom_theme must be a dict")
+
+    cleaned: dict[str, Any] = {}
+    for color_key in ("bg_color", "card_color", "accent_color", "text_color"):
+        raw_color = value.get(color_key)
+        if raw_color is None or raw_color == "":
+            continue
+        if not isinstance(raw_color, str) or not _HEX_COLOR_RE.match(raw_color.strip()):
+            raise ValueError(f"custom_theme.{color_key} must be a 6-digit hex color (#rrggbb)")
+        cleaned[color_key] = raw_color.strip().lower()
+
+    if "font_style" in value and value["font_style"] not in (None, ""):
+        font_style = value["font_style"]
+        if not isinstance(font_style, str) or font_style not in CUSTOM_THEME_FONTS:
+            raise ValueError(f"custom_theme.font_style must be one of {CUSTOM_THEME_FONTS}")
+        cleaned["font_style"] = font_style
+
+    if "bg_opacity" in value and value["bg_opacity"] is not None:
+        raw_opacity = value["bg_opacity"]
+        if isinstance(raw_opacity, bool) or not isinstance(raw_opacity, (int, float)):
+            raise ValueError("custom_theme.bg_opacity must be a number between 0.5 and 1.0")
+        opacity = float(raw_opacity)
+        if opacity < 0.5 or opacity > 1.0:
+            raise ValueError("custom_theme.bg_opacity must be between 0.5 and 1.0")
+        cleaned["bg_opacity"] = round(opacity, 3)
+
+    for img_key in ("bg_image", "header_image"):
+        raw_img = value.get(img_key)
+        if raw_img is None or raw_img == "":
+            continue
+        if not isinstance(raw_img, str):
+            raise ValueError(f"custom_theme.{img_key} must be a string")
+        match = _THEME_IMAGE_PREFIX_RE.match(raw_img)
+        if not match:
+            raise ValueError(
+                f"custom_theme.{img_key} must be a base64 image data-URL (png, jpeg, webp, or svg+xml)"
+            )
+        if len(raw_img.encode("utf-8")) > MAX_THEME_IMAGE_BYTES:
+            raise ValueError(f"custom_theme.{img_key} exceeds 1.5MB limit")
+        b64_payload = raw_img[match.end() :]
+        if not b64_payload:
+            raise ValueError(f"custom_theme.{img_key} contains empty base64 payload")
+        try:
+            base64.b64decode(b64_payload, validate=True)
+        except (binascii.Error, ValueError) as err:
+            raise ValueError(f"custom_theme.{img_key} contains invalid base64 data") from err
+        cleaned[img_key] = raw_img
+
+    return cleaned
 
 
 def _validate_extra_fields(value: Any) -> list[dict[str, Any]]:
@@ -433,6 +499,9 @@ class GuestbookStore:
                     CONF_EXTRA_FIELDS, deepcopy(DEFAULT_EXTRA_FIELDS[self.theme])
                 )
             ),
+            CONF_CUSTOM_THEME: _validate_custom_theme(
+                defaults.get(CONF_CUSTOM_THEME, {})
+            ),
         }
         self._lock = asyncio.Lock()
         self._loaded = False
@@ -475,6 +544,11 @@ class GuestbookStore:
         if CONF_EXTRA_FIELDS in raw_cfg:
             try:
                 cfg[CONF_EXTRA_FIELDS] = _validate_extra_fields(raw_cfg[CONF_EXTRA_FIELDS])
+            except ValueError:
+                pass
+        if CONF_CUSTOM_THEME in raw_cfg:
+            try:
+                cfg[CONF_CUSTOM_THEME] = _validate_custom_theme(raw_cfg[CONF_CUSTOM_THEME])
             except ValueError:
                 pass
         cfg[CONF_THEME] = self.theme
@@ -546,6 +620,7 @@ class GuestbookStore:
         moods: Any = None,
         mood_groups: Any = None,
         extra_fields: Any = None,
+        custom_theme: Any = None,
     ) -> dict[str, Any]:
         """Validate and update configuration fields, then persist to SQLite."""
         async with self._lock:
@@ -573,6 +648,8 @@ class GuestbookStore:
                 cfg[CONF_MOOD_GROUPS] = _validate_mood_groups(mood_groups)
             if extra_fields is not None:
                 cfg[CONF_EXTRA_FIELDS] = _validate_extra_fields(extra_fields)
+            if custom_theme is not None:
+                cfg[CONF_CUSTOM_THEME] = _validate_custom_theme(custom_theme)
             cfg[CONF_THEME] = self.theme
             await asyncio.to_thread(_db_save_config, self._db_path, cfg)
             self._data["config"] = cfg

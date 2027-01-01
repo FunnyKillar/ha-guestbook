@@ -14,6 +14,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .const import (
+    CONF_CUSTOM_THEME,
     CONF_ENABLED,
     CONF_EXTRA_FIELDS,
     CONF_MOODS,
@@ -161,6 +162,7 @@ class GuestbookAdminConfigView(HomeAssistantView):
                 moods=payload.get(CONF_MOODS),
                 mood_groups=payload.get(CONF_MOOD_GROUPS),
                 extra_fields=payload.get(CONF_EXTRA_FIELDS),
+                custom_theme=payload.get(CONF_CUSTOM_THEME),
             )
         except ValueError as err:
             return self.json_message(str(err), status_code=400)

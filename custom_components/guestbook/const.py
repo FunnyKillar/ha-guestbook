@@ -36,9 +36,12 @@ CONF_TILE_ERA = "tile_era"
 CONF_MOODS = "moods"
 CONF_MOOD_GROUPS = "mood_groups"
 CONF_EXTRA_FIELDS = "extra_fields"
+CONF_CUSTOM_THEME = "custom_theme"
 
 TILE_ERAS = ("all", "plain", "1980s", "1990s", "2000s", "2010s", "2020s")
 DEFAULT_TILE_ERA = "all"
+CUSTOM_THEME_FONTS = ("default", "sans", "serif", "playful")
+MAX_THEME_IMAGE_BYTES = 1_500_000
 
 DEFAULT_MOOD_GROUPS: dict[str, list[str]] = {
     "toilet": ["Vor dem Kacken", "Nach dem Kacken"],

@@ -12,6 +12,7 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - Unit-Tests für Store und Server in `tests/test_store.py`, `tests/test_server.py` und `tests/_loader.py`.
 - Read-only Photo-Wall-Dashboard (`/Dashboard` / `/dashboard` in `server.py`, `www/guest/dashboard.html`, `www/guest/dashboard.js`) im Polaroid-Grid ohne Eingabeformular mit Auto-Refresh (10s) für Tablet/TV/Kiosk-Anzeigen.
 - Drag-&-Drop-Sortierung (`⋮⋮`-Handle) sowie Touch-freundliche `↑`/`↓`-Buttons für Stimmungen (`_draftMoods`) und Formular-Felder/Fragen (`_draftExtraFields`) im HA-Admin-Panel (`www/ha/guestbook-admin-panel.js`).
+- 3-stufiger **Theme-Editor (Wizard)** im HA-Admin-Panel (`www/ha/guestbook-admin-panel.js`) sowie `custom_theme`-Unterstützung in Backend (`const.py`, `store.py`, `server.py`, `__init__.py`), öffentlicher Web-UI (`www/guest/app.js`) und `/Dashboard` (`www/guest/dashboard.js`) für eigene Farben, Schriftarten, Transparenz (`bg_opacity`) und hochgeladene Hintergrund-/Header-Bilder.
 - 5 rotierende Badezimmer-Fliesen-Hintergründe (1980er Bahama-Beige, 1990er Weiß/Mint, 2000er Glasmosaik, 2010er Metro-Subway, 2020er Salbei-Hexagon) für das `/Dashboard` im `toilet`-Theme (`style.css`, `dashboard.html`, `dashboard.js`) sowie konfigurierbare `tile_era`-Einstellung (`all`, `plain`, `1980s`–`2020s`) in Backend (`const.py`, `store.py`, `server.py`, `__init__.py`) und Admin-Panel (`guestbook-admin-panel.js`).
 - `Agent.md` mit den Projektregeln, Architektur-Leitlinien und Sicherheitsvorgaben erstellt.
 - `Changelog.md` initialisiert.
