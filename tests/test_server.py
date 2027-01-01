@@ -80,6 +80,7 @@ class TestGuestbookServer(unittest.IsolatedAsyncioTestCase):
                 "subtitle": "Willkommen",
                 "theme": "wedding",
                 "tile_era": "all",
+                "tile_era_on_form": False,
                 "moods": const.DEFAULT_MOODS["wedding"],
                 "mood_groups": const.DEFAULT_MOOD_GROUPS["wedding"],
                 "extra_fields": const.DEFAULT_EXTRA_FIELDS["wedding"],

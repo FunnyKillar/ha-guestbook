@@ -183,12 +183,30 @@ class TestGuestbookStore(unittest.IsolatedAsyncioTestCase):
                 "options": ["1", "2", "3"],
             },
         ]
+        expected_fields = [
+            {
+                "key": "Lieblingsfarbe",
+                "label": "Lieblingsfarbe?",
+                "type": "text",
+                "placeholder": "z. B. Blau",
+                "options": [],
+                "maxLength": 50,
+            },
+            {
+                "key": "Note",
+                "label": "Schulnote",
+                "type": "select",
+                "placeholder": "",
+                "options": ["1", "2", "3"],
+                "maxLength": 200,
+            },
+        ]
         updated = await self.store.async_update_config(
             moods=custom_moods,
             extra_fields=custom_fields,
         )
         self.assertEqual(updated["moods"], custom_moods)
-        self.assertEqual(updated["extra_fields"], custom_fields)
+        self.assertEqual(updated["extra_fields"], expected_fields)
 
         # Edit / delete (e.g., remove one mood and clear extra_fields)
         updated2 = await self.store.async_update_config(
