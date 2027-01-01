@@ -1275,7 +1275,7 @@ class GuestbookAdminPanel extends HTMLElement {
     const paper = ['A3', 'A4', 'A5'].includes(paperRaw) ? paperRaw : 'A4';
     const orientation = ['portrait', 'landscape'].includes(orientRaw) ? orientRaw : 'portrait';
 
-    const printWin = window.open('', '_blank', 'width=1100,height=820');
+    const printWin = window.open('', '_blank', 'width=1180,height=840');
     if (!printWin) {
       this._error = 'Popup-Fenster wurde blockiert. Bitte Popups für Home Assistant erlauben.';
       this._updateStatus();
@@ -1284,176 +1284,378 @@ class GuestbookAdminPanel extends HTMLElement {
 
     const gb = this._getCurrentGuestbook();
     const theme = this._selectedTheme;
-    const defaults = THEME_COLOR_DEFAULTS[theme] || THEME_COLOR_DEFAULTS.toilet;
     const ct = gb.config.custom_theme && typeof gb.config.custom_theme === 'object' ? gb.config.custom_theme : {};
-    const accent = /^#[0-9a-fA-F]{6}$/.test(ct.accent_color || '') ? ct.accent_color : defaults.accent_color;
-    const borderCol = /^#[0-9a-fA-F]{6}$/.test(ct.border_color || '') ? ct.border_color : defaults.border_color;
     const titleText = gb.config.title || `${THEME_LABELS[theme]}-Gästebuch`;
     const subtitleText = gb.config.subtitle || '';
-    const minCardPx = paper === 'A5' ? 185 : (paper === 'A3' ? 255 : 225);
+
+    const THEME_BADGES = {
+      toilet: '🧻 Örtliches Gästebuch',
+      wedding: '💍 Hochzeits-Gästebuch',
+      party: '🎉 Party-Gästebuch',
+    };
+    const CUSTOM_FONTS = {
+      sans: 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+      serif: 'Georgia, "Times New Roman", Times, serif',
+      playful: '"Comic Sans MS", "Chalkboard SE", "Trebuchet MS", system-ui, sans-serif',
+      mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+    };
+    const CUSTOM_SHADOWS = {
+      none: 'none',
+      soft: '0 4px 14px rgba(0, 0, 0, 0.07)',
+      strong: '0 18px 44px rgba(0, 0, 0, 0.22)',
+    };
+    const hexToRgba = (hex, alpha) => {
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    };
+
+    const TILE_ERAS = ['1980s', '1990s', '2000s', '2010s', '2020s'];
+    let tileEraAttr = '';
+    if (theme === 'toilet') {
+      const era = gb.config.tile_era || 'all';
+      if (era === 'all') {
+        tileEraAttr = TILE_ERAS[Math.floor(Math.random() * TILE_ERAS.length)];
+      } else if (TILE_ERAS.includes(era)) {
+        tileEraAttr = era;
+      }
+    }
 
     const doc = printWin.document;
     doc.open();
-    doc.write('<!doctype html><html lang="de"><head><meta charset="utf-8"><title></title><style></style></head><body></body></html>');
+    doc.write('<!doctype html><html lang="de"><head><meta charset="utf-8"><title></title><style></style></head><body class="dashboard-body"></body></html>');
     doc.close();
-    doc.title = singleMode
-      ? `${titleText} – Karte drucken (${paper})`
-      : `${titleText} – Dashboard (${paper})`;
+    doc.documentElement.setAttribute('data-theme', theme);
+    if (tileEraAttr) {
+      doc.body.setAttribute('data-tile-era', tileEraAttr);
+    }
+    doc.title = singleMode ? titleText : `${titleText} – Fotowand`;
 
     const styleEl = doc.querySelector('style');
     styleEl.textContent = `
       @page {
         size: ${paper} ${orientation};
-        margin: 12mm;
+        margin: 10mm;
       }
-      * { box-sizing: border-box; }
+      *, *::before, *::after { box-sizing: border-box; }
+      :root {
+        --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        --font-display: var(--font-sans);
+        --bg: #f4f1ea;
+        --surface: #ffffff;
+        --surface-alt: #f2ede2;
+        --text: #222222;
+        --text-muted: #5f5b52;
+        --border: #ddd6c7;
+        --accent: #2f6f4e;
+        --accent-contrast: #ffffff;
+        --accent-soft: rgba(47, 111, 78, 0.12);
+        --radius: 16px;
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      }
+      :root[data-theme="toilet"] {
+        --bg: #f4efe4;
+        --surface: rgba(255, 253, 248, 0.94);
+        --surface-alt: #f3ecdc;
+        --text: #26231e;
+        --text-muted: #665f53;
+        --border: #d8ceb9;
+        --accent: #1f7a74;
+        --accent-soft: rgba(31, 122, 116, 0.13);
+        --radius: 12px;
+        --shadow: 0 6px 20px rgba(45, 38, 24, 0.09);
+      }
+      :root[data-theme="wedding"] {
+        --font-display: Georgia, "Times New Roman", Times, serif;
+        --bg: #fbf8f3;
+        --surface: #ffffff;
+        --surface-alt: #f4efe6;
+        --text: #2f2b26;
+        --text-muted: #756c60;
+        --border: #e6dfd2;
+        --accent: #6c8067;
+        --accent-soft: rgba(108, 128, 103, 0.13);
+        --radius: 18px;
+        --shadow: 0 12px 32px rgba(72, 61, 44, 0.08);
+      }
+      :root[data-theme="party"] {
+        --bg: #120d26;
+        --surface: #221840;
+        --surface-alt: #2d2054;
+        --text: #f9f7ff;
+        --text-muted: #c2b7e5;
+        --border: #402d73;
+        --accent: #ff3d8b;
+        --accent-soft: rgba(255, 61, 139, 0.22);
+        --radius: 16px;
+        --shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+      }
       body {
         margin: 0;
-        padding: 18px;
-        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-        color: #1f2328;
-        background: #f5f5f5;
+        min-height: 100vh;
+        font-family: var(--font-sans);
+        color: var(--text);
+        background-color: var(--bg);
+        line-height: 1.5;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
+      :root[data-theme="toilet"] body[data-tile-era="1980s"] {
+        background-color: #dfd0b4;
+        background-image:
+          linear-gradient(to right, #7a6752 2px, transparent 2px),
+          linear-gradient(to bottom, #7a6752 2px, transparent 2px),
+          linear-gradient(135deg, rgba(168, 120, 74, 0.14) 25%, transparent 25%);
+        background-size: 48px 48px, 48px 48px, 96px 96px;
+      }
+      :root[data-theme="toilet"] body[data-tile-era="1990s"] {
+        background-color: #f4faf8;
+        background-image:
+          linear-gradient(45deg, #bfe3d7 25%, transparent 25%, transparent 75%, #bfe3d7 75%),
+          linear-gradient(45deg, #bfe3d7 25%, transparent 25%, transparent 75%, #bfe3d7 75%);
+        background-position: 0 0, 26px 26px;
+        background-size: 52px 52px;
+      }
+      :root[data-theme="toilet"] body[data-tile-era="2000s"] {
+        background-color: #cbeaf6;
+        background-image:
+          linear-gradient(to right, rgba(255, 255, 255, 0.85) 2px, transparent 2px),
+          linear-gradient(to bottom, rgba(255, 255, 255, 0.85) 2px, transparent 2px),
+          linear-gradient(135deg, rgba(14, 165, 233, 0.35) 25%, rgba(20, 184, 166, 0.32) 50%, rgba(56, 189, 248, 0.38) 75%);
+        background-size: 22px 22px, 22px 22px, 66px 66px;
+      }
+      :root[data-theme="toilet"] body[data-tile-era="2010s"] {
+        background-color: #f7f8fa;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='48' viewBox='0 0 96 48'%3E%3Crect width='96' height='48' fill='%23f8fafc'/%3E%3Cpath d='M0 0h96M0 24h96M48 0v24M0 24v24M96 24v24' stroke='%239ca3af' stroke-width='2'/%3E%3C/svg%3E");
+        background-size: 96px 48px;
+      }
+      :root[data-theme="toilet"] body[data-tile-era="2020s"] {
+        background-color: #e4e6df;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cg fill='none' stroke='%23aeb6aa' stroke-width='2'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66z' fill='%23d7dfd3'/%3E%3Cpath d='M28 100L0 84V50l28 16 28-16v34L28 100z' fill='%23ebe9e2'/%3E%3C/g%3E%3C/svg%3E");
+        background-size: 56px 100px;
+      }
+      body.has-custom-bg {
+        background-size: cover !important;
+        background-position: center !important;
+        background-repeat: no-repeat !important;
+      }
+      body.has-custom-bg[data-bg-fit="contain"] { background-size: contain !important; }
+      body.has-custom-bg[data-bg-fit="repeat"] { background-size: auto !important; background-repeat: repeat !important; }
       .no-print {
         display: flex;
         align-items: center;
         justify-content: space-between;
         flex-wrap: wrap;
         gap: 10px;
-        margin-bottom: 18px;
+        margin: 12px auto 0;
+        max-width: 1380px;
         padding: 10px 14px;
-        background: #ffffff;
+        background: rgba(255, 255, 255, 0.94);
+        color: #1f2328;
         border: 1px solid #d0d7de;
         border-radius: 10px;
       }
       .no-print-actions { display: flex; gap: 8px; }
       .print-btn {
-        padding: 8px 14px;
+        padding: 7px 14px;
         border-radius: 8px;
         border: 1px solid #d0d7de;
         background: #ffffff;
+        color: #1f2328;
         font: inherit;
         font-weight: 600;
         cursor: pointer;
       }
       .print-btn.primary {
-        background: ${accent};
-        border-color: ${accent};
+        background: var(--accent);
+        border-color: var(--accent);
         color: #ffffff;
       }
-      .sheet {
-        max-width: 100%;
+      .dashboard-shell {
+        max-width: 1380px;
         margin: 0 auto;
+        padding: 1.25rem;
       }
-      .print-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-bottom: 16px;
-        padding-bottom: 10px;
-        border-bottom: 2px solid ${borderCol};
+      .dashboard-hero {
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1rem 1.25rem;
+        box-shadow: var(--shadow);
+        margin-bottom: 1.5rem;
       }
-      .print-header h1 {
-        margin: 0;
-        font-size: ${paper === 'A5' ? '1.35rem' : '1.75rem'};
-        color: #111827;
-      }
-      .print-subtitle {
-        margin: 4px 0 0;
-        color: #57606a;
-        font-size: 0.95rem;
-      }
-      .print-meta {
+      .theme-badge {
+        display: inline-block;
+        padding: 0.3rem 0.85rem;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
         font-size: 0.85rem;
-        color: #57606a;
-        font-weight: 600;
+        font-weight: 700;
+        margin-bottom: 0.35rem;
       }
-      .print-grid {
+      .custom-header-img {
+        display: block;
+        max-width: min(360px, 100%);
+        max-height: 120px;
+        margin: 0 0 0.5rem;
+        object-fit: contain;
+        border-radius: 12px;
+      }
+      .dashboard-hero h1 {
+        margin: 0.2rem 0 0.2rem;
+        font-family: var(--font-display);
+        font-size: 2rem;
+        line-height: 1.15;
+      }
+      .subtitle {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 1rem;
+      }
+      .photo-wall {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(${minCardPx}px, 1fr));
-        gap: 14px;
+        grid-template-columns: repeat(auto-fill, minmax(${paper === 'A5' ? '210px' : '270px'}, 1fr));
+        gap: 1.35rem;
         align-items: start;
       }
-      .print-grid.single {
-        grid-template-columns: minmax(260px, ${paper === 'A5' ? '420px' : '540px'});
+      .photo-wall.single {
+        grid-template-columns: minmax(260px, 320px);
         justify-content: center;
-        margin-top: 12px;
+        padding-top: 1.25rem;
       }
-      .print-card {
-        background: #ffffff;
-        border: 1.5px solid ${borderCol};
-        border-radius: 12px;
-        padding: 14px;
+      .polaroid-card {
+        position: relative;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 1rem 1rem 1.2rem;
+        box-shadow: var(--shadow);
         break-inside: avoid;
         page-break-inside: avoid;
       }
-      .print-grid.single .print-card {
-        padding: 20px;
-        border-width: 2px;
+      .polaroid-card[data-tilt="0"] { transform: rotate(-1.1deg); }
+      .polaroid-card[data-tilt="1"] { transform: rotate(0.9deg); }
+      .polaroid-card[data-tilt="2"] { transform: rotate(-0.5deg); }
+      .polaroid-card[data-tilt="3"] { transform: rotate(1.2deg); }
+      .polaroid-pin {
+        position: absolute;
+        top: -7px;
+        left: 50%;
+        width: 14px;
+        height: 14px;
+        margin-left: -7px;
+        border-radius: 50%;
+        background: var(--accent);
+        border: 2px solid var(--surface);
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
       }
-      .card-top {
+      .polaroid-frame {
+        background: #ffffff;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 0.4rem;
+        margin-bottom: 0.85rem;
+      }
+      .polaroid-drawing {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 4 / 3;
+        object-fit: contain;
+      }
+      .polaroid-header {
         display: flex;
         justify-content: space-between;
         align-items: baseline;
-        gap: 8px;
-        margin-bottom: 8px;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
       }
-      .card-author-wrap {
+      .entry-author-wrap {
         display: flex;
         align-items: center;
-        gap: 6px;
-        font-weight: 700;
+        gap: 0.45rem;
+        min-width: 0;
+      }
+      .entry-mood { font-size: 1.25rem; line-height: 1; flex-shrink: 0; }
+      .entry-author { font-weight: 700; font-size: 1rem; word-break: break-word; }
+      .entry-time { font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; }
+      .polaroid-message {
+        margin: 0 0 0.7rem;
         font-size: 1rem;
-      }
-      .card-time {
-        font-size: 0.78rem;
-        color: #6e7781;
-        white-space: nowrap;
-      }
-      .card-msg {
-        margin: 0 0 10px;
+        line-height: 1.48;
         white-space: pre-wrap;
         word-break: break-word;
-        line-height: 1.45;
-        font-size: 0.95rem;
       }
-      .card-tags {
+      .entry-tags {
         display: flex;
         flex-wrap: wrap;
-        gap: 5px;
+        gap: 0.4rem;
+        margin-bottom: 0.3rem;
       }
-      .card-tag {
+      .entry-tag {
         display: inline-block;
-        padding: 2px 8px;
+        padding: 0.18rem 0.55rem;
         border-radius: 999px;
-        background: #f3f4f6;
-        border: 1px solid #e5e7eb;
-        font-size: 0.76rem;
-        color: #374151;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        font-size: 0.78rem;
+        color: var(--text-muted);
       }
-      .card-drawing {
-        display: block;
-        max-width: 100%;
-        max-height: ${singleMode ? '300px' : '160px'};
-        margin-top: 10px;
-        border: 1px solid #e5e7eb;
-        border-radius: 8px;
-        background: #ffffff;
-      }
+      :root[data-card-border="solid"] .polaroid-card { border-style: solid !important; }
+      :root[data-card-border="dashed"] .polaroid-card { border-style: dashed !important; }
+      :root[data-card-border="none"] .polaroid-card { border-color: transparent !important; }
       @media print {
-        body { background: #ffffff !important; padding: 0; }
         .no-print { display: none !important; }
+        .dashboard-shell { padding: 0; }
       }
     `;
+
+    // Apply custom_theme overrides identically to dashboard.js
+    const docRoot = doc.documentElement;
+    const isHex = (v) => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
+    if (isHex(ct.bg_color)) {
+      docRoot.style.setProperty('--bg', ct.bg_color);
+      doc.body.style.backgroundColor = ct.bg_color;
+    }
+    const opacity = typeof ct.bg_opacity === 'number' && ct.bg_opacity >= 0.5 && ct.bg_opacity <= 1.0 ? ct.bg_opacity : null;
+    if (isHex(ct.card_color)) {
+      docRoot.style.setProperty('--surface', opacity !== null && opacity < 1 ? hexToRgba(ct.card_color, opacity) : ct.card_color);
+      docRoot.style.setProperty('--surface-alt', isHex(ct.bg_color) ? ct.bg_color : ct.card_color);
+    } else if (opacity !== null && opacity < 1 && typeof ct.bg_image === 'string' && VALID_THEME_IMAGE_RE.test(ct.bg_image)) {
+      docRoot.style.setProperty('--surface', `rgba(255, 255, 255, ${opacity})`);
+    }
+    if (isHex(ct.accent_color)) {
+      docRoot.style.setProperty('--accent', ct.accent_color);
+      docRoot.style.setProperty('--accent-soft', hexToRgba(ct.accent_color, 0.16));
+    }
+    if (isHex(ct.text_color)) docRoot.style.setProperty('--text', ct.text_color);
+    if (isHex(ct.muted_color)) docRoot.style.setProperty('--text-muted', ct.muted_color);
+    if (isHex(ct.border_color)) docRoot.style.setProperty('--border', ct.border_color);
+    if (typeof ct.card_radius === 'number' && ct.card_radius >= 0 && ct.card_radius <= 32) {
+      docRoot.style.setProperty('--radius', `${Math.round(ct.card_radius)}px`);
+    }
+    if (ct.card_border_style && ct.card_border_style !== 'default') {
+      docRoot.setAttribute('data-card-border', ct.card_border_style);
+    }
+    if (ct.shadow_strength && CUSTOM_SHADOWS[ct.shadow_strength]) {
+      docRoot.style.setProperty('--shadow', CUSTOM_SHADOWS[ct.shadow_strength]);
+    }
+    if (ct.font_style && CUSTOM_FONTS[ct.font_style]) {
+      docRoot.style.setProperty('--font-sans', CUSTOM_FONTS[ct.font_style]);
+      docRoot.style.setProperty('--font-display', CUSTOM_FONTS[ct.font_style]);
+    }
+    if (typeof ct.bg_image === 'string' && VALID_THEME_IMAGE_RE.test(ct.bg_image)) {
+      doc.body.style.backgroundImage = `url("${ct.bg_image}")`;
+      doc.body.classList.add('has-custom-bg');
+      if (ct.bg_image_fit) doc.body.dataset.bgFit = ct.bg_image_fit;
+    }
 
     const toolbar = doc.createElement('div');
     toolbar.className = 'no-print';
     const info = doc.createElement('span');
-    info.textContent = `Druckansicht: ${paper} · ${orientation === 'portrait' ? 'Hochkant' : 'Querformat'} · ${items.length} ${items.length === 1 ? 'Karte' : 'Karten'}`;
+    info.textContent = `Druckansicht: ${paper} · ${orientation === 'portrait' ? 'Hochkant' : 'Querformat'}`;
     const btnGroup = doc.createElement('div');
     btnGroup.className = 'no-print-actions';
     const nowBtn = doc.createElement('button');
@@ -1472,58 +1674,84 @@ class GuestbookAdminPanel extends HTMLElement {
     toolbar.appendChild(btnGroup);
     doc.body.appendChild(toolbar);
 
-    const sheet = doc.createElement('main');
-    sheet.className = 'sheet';
+    const shell = doc.createElement('main');
+    shell.className = 'dashboard-shell';
 
-    const header = doc.createElement('header');
-    header.className = 'print-header';
-    const titleBox = doc.createElement('div');
-    const h1 = doc.createElement('h1');
-    h1.textContent = titleText;
-    titleBox.appendChild(h1);
-    if (subtitleText) {
-      const sub = doc.createElement('p');
-      sub.className = 'print-subtitle';
-      sub.textContent = subtitleText;
-      titleBox.appendChild(sub);
+    if (!singleMode) {
+      const hero = doc.createElement('header');
+      hero.className = 'dashboard-hero';
+      const badge = doc.createElement('span');
+      badge.className = 'theme-badge';
+      badge.textContent = THEME_BADGES[theme] || THEME_BADGES.toilet;
+      hero.appendChild(badge);
+      if (typeof ct.header_image === 'string' && VALID_THEME_IMAGE_RE.test(ct.header_image)) {
+        const headerImg = doc.createElement('img');
+        headerImg.className = 'custom-header-img';
+        headerImg.alt = titleText;
+        headerImg.src = ct.header_image;
+        hero.appendChild(headerImg);
+      }
+      const h1 = doc.createElement('h1');
+      h1.textContent = titleText;
+      hero.appendChild(h1);
+      if (subtitleText) {
+        const sub = doc.createElement('p');
+        sub.className = 'subtitle';
+        sub.textContent = subtitleText;
+        hero.appendChild(sub);
+      }
+      shell.appendChild(hero);
     }
-    const meta = doc.createElement('span');
-    meta.className = 'print-meta';
-    meta.textContent = `${THEME_LABELS[theme]} · ${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'}`;
-    header.appendChild(titleBox);
-    header.appendChild(meta);
-    sheet.appendChild(header);
 
-    const grid = doc.createElement('div');
-    grid.className = singleMode ? 'print-grid single' : 'print-grid';
+    const wall = doc.createElement('section');
+    wall.className = singleMode ? 'photo-wall single' : 'photo-wall';
 
-    for (const entry of items) {
+    items.forEach((entry, idx) => {
       const card = doc.createElement('article');
-      card.className = 'print-card';
+      card.className = 'polaroid-card';
+      card.setAttribute('data-tilt', String(idx % 4));
 
-      const top = doc.createElement('div');
-      top.className = 'card-top';
+      const pin = doc.createElement('span');
+      pin.className = 'polaroid-pin';
+      pin.setAttribute('aria-hidden', 'true');
+      card.appendChild(pin);
+
+      if (isValidDrawing(entry.drawing)) {
+        const frame = doc.createElement('div');
+        frame.className = 'polaroid-frame';
+        const img = doc.createElement('img');
+        img.className = 'polaroid-drawing';
+        img.alt = `Zeichnung von ${entry.author || 'Gast'}`;
+        img.src = entry.drawing;
+        frame.appendChild(img);
+        card.appendChild(frame);
+      }
+
+      const header = doc.createElement('div');
+      header.className = 'polaroid-header';
       const authorWrap = doc.createElement('div');
-      authorWrap.className = 'card-author-wrap';
+      authorWrap.className = 'entry-author-wrap';
       if (entry.mood) {
         const mood = doc.createElement('span');
+        mood.className = 'entry-mood';
         mood.textContent = entry.mood;
         authorWrap.appendChild(mood);
       }
       const author = doc.createElement('span');
+      author.className = 'entry-author';
       author.textContent = entry.author || 'Anonym';
       authorWrap.appendChild(author);
 
       const time = doc.createElement('span');
-      time.className = 'card-time';
+      time.className = 'entry-time';
       time.textContent = formatTimestamp(entry.created_at);
 
-      top.appendChild(authorWrap);
-      top.appendChild(time);
-      card.appendChild(top);
+      header.appendChild(authorWrap);
+      header.appendChild(time);
+      card.appendChild(header);
 
       const msg = doc.createElement('p');
-      msg.className = 'card-msg';
+      msg.className = 'polaroid-message';
       msg.textContent = entry.message || '';
       card.appendChild(msg);
 
@@ -1533,10 +1761,10 @@ class GuestbookAdminPanel extends HTMLElement {
         );
         if (extraKeys.length > 0) {
           const tags = doc.createElement('div');
-          tags.className = 'card-tags';
+          tags.className = 'entry-tags';
           for (const key of extraKeys) {
             const tag = doc.createElement('span');
-            tag.className = 'card-tag';
+            tag.className = 'entry-tag';
             tag.textContent = `${key}: ${entry.extra[key]}`;
             tags.appendChild(tag);
           }
@@ -1544,19 +1772,11 @@ class GuestbookAdminPanel extends HTMLElement {
         }
       }
 
-      if (isValidDrawing(entry.drawing)) {
-        const img = doc.createElement('img');
-        img.className = 'card-drawing';
-        img.alt = `Zeichnung von ${entry.author || 'Gast'}`;
-        img.src = entry.drawing;
-        card.appendChild(img);
-      }
+      wall.appendChild(card);
+    });
 
-      grid.appendChild(card);
-    }
-
-    sheet.appendChild(grid);
-    doc.body.appendChild(sheet);
+    shell.appendChild(wall);
+    doc.body.appendChild(shell);
 
     printWin.focus();
     setTimeout(() => {
@@ -1565,7 +1785,7 @@ class GuestbookAdminPanel extends HTMLElement {
       } catch (_err) {
         // User can use the manual print button in the preview window
       }
-    }, 200);
+    }, 250);
   }
 
   _openLightbox(src, author) {
